@@ -1,0 +1,356 @@
+gene	spec_id	criterion	metric	op	value	min_an	min_ac	source_text
+TP53	GN009	PM2	af	lt	3e-05	0	0	AF < 0.003%
+TP53	GN009	PM2	grpmax_af	lt	4e-05	0	2	any group with multiple alleles must be < 0.004%
+TP53	GN009	BS1	grpmax_faf	ge	3e-04	2000	2	FAF >= 0.0003 in a continental group, >=2000 alleles, >=2 alleles present
+TP53	GN009	BA1	grpmax_faf	ge	1e-03	2000	2	FAF >= 0.001, same group conditions
+SCN1A	GN067	PM2	ac	le	1	0	0	one or fewer alleles
+SCN1A	GN067	BS1	af	gt	4e-06	0	0	AF > 0.0004%
+SCN1A	GN067	BS1	ac	ge	5	0	0	and >= 5 alleles
+SCN1A	GN067	BA1	af	gt	2e-04	0	0	AF > 0.02%
+SCN1A	GN067	BA1	ac	ge	5	0	0	and >= 5 alleles
+IDUA	GN091	PM2	grpmax_af	lt	2.5e-04	2000	1	MAF < 0.025% in any continental population with >2000 alleles
+IDUA	GN091	BS1	grpmax_faf	gt	2.5e-03	2000	2	Grpmax FAF > 0.0025
+IDUA	GN091	BA1	grpmax_faf	gt	5e-03	2000	2	Grpmax FAF > 0.005
+USH2A	GN005	PM2	af	le	7e-05	0	0	absent or <= 0.007% (AR)
+USH2A	GN005	BS1	grpmax_af	ge	3e-03	2000	2	MAF >= 0.3% (AR); metric unstated, grpmax used
+USH2A	GN005	BS1_supporting	grpmax_af	ge	7e-04	2000	2	MAF >= 0.07% (AR)
+USH2A	GN005	BA1	grpmax_af	ge	5e-03	2000	2	MAF >= 0.5% (AR)
+MECP2	GN036	PM2	ac	le	0	0	0	absent from controls
+MECP2	GN036	BS1	grpmax_af	ge	8.3e-06	2000	1	>= 0.00083% in any sub-population with >= 2000 alleles
+MECP2	GN036	BA1	grpmax_af	ge	8.3e-05	2000	1	>= 0.0083% in any sub-population
+RPE65	GN120	PM2	grpmax_faf	le	2e-04	2000	2	PopMax FAF <= 2e-4
+RPE65	GN120	BS1	grpmax_faf	ge	8e-04	2000	2	PopMax FAF 8e-4 to 8e-3
+RPE65	GN120	BA1	grpmax_faf	ge	8e-03	2000	2	PopMax FAF >= 8e-3
+MYH7	GN002	BA1	grpmax_faf	ge	0.001	2000	2	popmax FAF >=0.001 in gnomAD
+MYH7	GN002	BS1	grpmax_faf	ge	0.0001	2000	2	popmax FAF >=0.0001 for MYH7
+PTEN	GN003	BA1	grpmax_faf	gt	0.00056	2000	2	gnomAD FAF >0.00056
+PTEN	GN003	BS1	grpmax_faf	ge	4.3e-05	2000	2	gnomAD FAF from 0.000043 up to 0.00056
+PTEN	GN003	BS1_supporting	grpmax_faf	ge	4.3e-06	2000	2	metric unstated, grpmax FAF used; AF from 0.0000043 up to 0.000043
+PTEN	GN003	PM2	grpmax_af	lt	1e-05	2000	1	Population AF <0.00001 in gnomAD
+CDH23	GN005	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 autosomal recessive
+CDH23	GN005	BS1	grpmax_faf	ge	0.003	2000	2	metric unstated, grpmax FAF used; MAF >=0.003 autosomal recessive
+CDH23	GN005	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 autosomal recessive
+CDH23	GN005	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 autosomal recessive
+COCH	GN005	BA1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; MAF >=0.001 autosomal dominant
+COCH	GN005	BS1	grpmax_faf	ge	0.0002	2000	2	metric unstated, grpmax FAF used; MAF >=0.0002 autosomal dominant
+COCH	GN005	PM2	grpmax_af	le	2e-05	2000	1	absent or <=0.00002 autosomal dominant
+GJB2	GN005	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 autosomal recessive
+GJB2	GN005	BS1	grpmax_faf	ge	0.003	2000	2	metric unstated, grpmax FAF used; MAF >=0.003 autosomal recessive
+GJB2	GN005	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 autosomal recessive
+GJB2	GN005	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 autosomal recessive
+KCNQ4	GN005	BA1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; MAF >=0.001 autosomal dominant
+KCNQ4	GN005	BS1	grpmax_faf	ge	0.0002	2000	2	metric unstated, grpmax FAF used; MAF >=0.0002 autosomal dominant
+KCNQ4	GN005	PM2	grpmax_af	le	2e-05	2000	1	absent or <=0.00002 autosomal dominant
+MYO6	GN005	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 autosomal recessive
+MYO6	GN005	BS1	grpmax_faf	ge	0.003	2000	2	metric unstated, grpmax FAF used; MAF >=0.003 autosomal recessive
+MYO6	GN005	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 autosomal recessive
+MYO6	GN005	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 autosomal recessive
+MYO7A	GN005	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 autosomal recessive
+MYO7A	GN005	BS1	grpmax_faf	ge	0.003	2000	2	metric unstated, grpmax FAF used; MAF >=0.003 autosomal recessive
+MYO7A	GN005	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 autosomal recessive
+MYO7A	GN005	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 autosomal recessive
+SLC26A4	GN005	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 autosomal recessive
+SLC26A4	GN005	BS1	grpmax_faf	ge	0.003	2000	2	metric unstated, grpmax FAF used; MAF >=0.003 autosomal recessive
+SLC26A4	GN005	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 autosomal recessive
+SLC26A4	GN005	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 autosomal recessive
+TECTA	GN005	BA1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; MAF >=0.001 autosomal dominant
+TECTA	GN005	BS1	grpmax_faf	ge	0.0002	2000	2	metric unstated, grpmax FAF used; MAF >=0.0002 autosomal dominant
+TECTA	GN005	PM2	grpmax_af	le	2e-05	2000	1	absent or <=0.00002 autosomal dominant
+PAH	GN006	BA1	grpmax_faf	ge	0.015	2000	2	metric unstated, grpmax FAF used; allele frequency >=0.015 (1.5%)
+PAH	GN006	BS1	grpmax_faf	ge	0.002	2000	2	metric unstated, grpmax FAF used; allele frequency >=0.002 (0.2%)
+PAH	GN006	PM2	grpmax_af	lt	0.0002	2000	1	Threshold <0.0002 (0.02%)
+CDH1	GN007	BA1	grpmax_faf	ge	0.002	2000	2	metric unstated, grpmax FAF used; MAF cutoff of 0.2%
+CDH1	GN007	BS1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; MAF cutoff of 0.1%
+RUNX1	GN008	BA1	grpmax_faf	ge	0.0015	2000	5	metric unstated, grpmax FAF used; MAF >=0.0015, >=2,000 alleles, >=5 alleles
+RUNX1	GN008	BS1	grpmax_faf	ge	0.00015	2000	5	metric unstated, grpmax FAF used; MAF between 0.00015 and 0.0015, >=2,000 alleles, >=5 alleles
+RUNX1	GN008	PM2	grpmax_af	le	5e-05	2000	1	MAF <=0.00005 with >=2000 alleles tested
+GAA	GN010	BA1	grpmax_faf	gt	0.01	2000	2	metric unstated, grpmax FAF used; highest MAF >0.01 in continental pop, >2000 alleles
+GAA	GN010	BS1	grpmax_faf	gt	0.005	2000	2	metric unstated, grpmax FAF used; highest MAF >0.005 in continental pop, >2000 alleles
+ITGA2B	GN011	BA1	grpmax_faf	gt	0.0024	2000	5	metric unstated, grpmax FAF used; cutoff >0.0024 at 99.99% CI, subpopulation min of 5 alleles
+ITGA2B	GN011	BS1	grpmax_faf	gt	0.00158	2000	5	metric unstated, grpmax FAF used; cutoff >0.00158 at 99.99% CI, subpopulation min of 5 alleles
+ITGA2B	GN011	PM2	grpmax_af	lt	0.0001	2000	1	Supporting: <1/10,000 (<0.0001) alleles in gnomAD
+ITGB3	GN011	BA1	grpmax_faf	gt	0.0024	2000	5	metric unstated, grpmax FAF used; cutoff >0.0024 at 99.99% CI, subpopulation min of 5 alleles
+ITGB3	GN011	BS1	grpmax_faf	gt	0.00158	2000	5	metric unstated, grpmax FAF used; cutoff >0.00158 at 99.99% CI, subpopulation min of 5 alleles
+ITGB3	GN011	PM2	grpmax_af	lt	0.0001	2000	1	Supporting: <1/10,000 (<0.0001) alleles in gnomAD
+RYR1	GN012	BA1	grpmax_af	gt	0.0038	2000	2	popmax allele frequency >0.0038 (0.38%)
+RYR1	GN012	BS1	grpmax_af	gt	0.0008	2000	2	popmax allele frequency >0.0008 (0.08%)
+LDLR	GN013	BA1	grpmax_faf	ge	0.005	2000	2	PopMax FAF >=0.005
+LDLR	GN013	BS1	grpmax_faf	ge	0.002	2000	2	PopMax FAF >=0.002
+LDLR	GN013	PM2	grpmax_af	le	0.0002	2000	1	PopMax MAF <=0.0002
+ETHE1	GN014	BA1	grpmax_faf	gt	0.001	2000	2	metric unstated, grpmax FAF used; >0.001 (>0.1%)
+ETHE1	GN014	BS1	grpmax_faf	gt	0.0002	2000	2	metric unstated, grpmax FAF used; >0.0002 (>0.020%)
+ETHE1	GN014	PM2	grpmax_af	lt	2e-05	2000	1	<0.00002 (<0.0020%)
+PDHA1	GN014	BA1	grpmax_faf	gt	0.00092	2000	2	metric unstated, grpmax FAF used; >0.00092 (>0.092%)
+PDHA1	GN014	BS1	grpmax_faf	gt	9.2e-05	2000	2	metric unstated, grpmax FAF used; >0.000092 (>0.0092%)
+PDHA1	GN014	PM2	grpmax_af	lt	9.2e-06	2000	1	0.0000092 (<0.00092%); operator from percent form
+POLG	GN014	BA1	grpmax_faf	gt	0.01	2000	2	metric unstated, grpmax FAF used; >0.01 (>1%)
+POLG	GN014	BS1	grpmax_faf	gt	0.005	2000	2	metric unstated, grpmax FAF used; >0.005 (>0.5% - AR)
+POLG	GN014	PM2	grpmax_af	lt	0.0005	2000	1	<0.0005 (<0.05%)
+HNF1A	GN017	BA1	grpmax_faf	ge	0.0001	2000	2	gnomAD Grpmax FAF >= 1:10,000 (0.0001)
+HNF1A	GN017	BS1	grpmax_faf	ge	3.3e-05	2000	2	gnomAD Grpmax FAF >= 1:30,000 (0.000033)
+HNF1A	GN017	PM2	grpmax_faf	le	3e-06	2000	1	gnomAD Grpmax FAF <= 1:333,000 (0.000003)
+AKT3	GN018	BA1	grpmax_faf	gt	0.000926	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0926%
+AKT3	GN018	BS1	grpmax_faf	gt	0.000185	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0185%
+MTOR	GN018	BA1	grpmax_faf	gt	0.000926	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0926%
+MTOR	GN018	BS1	grpmax_faf	gt	0.000185	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0185%
+PIK3CA	GN018	BA1	grpmax_faf	gt	0.000926	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0926%
+PIK3CA	GN018	BS1	grpmax_faf	gt	0.000185	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0185%
+PIK3R2	GN018	BA1	grpmax_faf	gt	0.000926	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0926%
+PIK3R2	GN018	BS1	grpmax_faf	gt	0.000185	2000	2	metric unstated, grpmax FAF used; allele frequency >0.0185%
+MYOC	GN019	BA1	grpmax_faf	ge	0.01	2000	2	metric unstated, grpmax FAF used; AF >=0.01 in population databases
+MYOC	GN019	BS1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; AF >=0.001 in population databases
+MYOC	GN019	PM2	grpmax_af	le	0.0001	2000	1	AF <=0.0001 in population databases
+ATM	GN020	BA1	grpmax_faf	gt	0.005	2000	2	Grpmax Filtering AF >.5% in gnomAD
+ATM	GN020	BS1	grpmax_faf	gt	0.0005	2000	2	Grpmax Filtering AF >.05% in gnomAD
+ATM	GN020	PM2	grpmax_af	le	1e-05	2000	1	Frequency <=.001% in gnomAD highest subpopulation (n=1 exception not encoded)
+ACADVL	GN021	BA1	grpmax_faf	ge	0.007	2000	2	metric unstated, grpmax FAF used; highest population MAF >=0.007 in continental pop with >2000 alleles
+ACADVL	GN021	BS1	grpmax_faf	ge	0.0035	2000	2	metric unstated, grpmax FAF used; highest population MAF >=0.0035 in continental pop with >2000 alleles
+FBN1	GN022	BA1	grpmax_faf	gt	0.001	2000	2	metric unstated, grpmax FAF used; allele frequency above 0.1%, min 2000 alleles
+FBN1	GN022	BS1	grpmax_faf	gt	5e-05	2000	2	metric unstated, grpmax FAF used; allele frequency >0.005%, min 2000 alleles
+FBN1	GN022	PM2	grpmax_af	lt	5e-06	2000	1	threshold <5.0E-6 (<0.0005%), min 2000 alleles
+MYO15A	GN023	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 for autosomal recessive
+MYO15A	GN023	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 for autosomal recessive
+MYO15A	GN023	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 for autosomal recessive
+OTOF	GN023	BA1	grpmax_faf	ge	0.005	2000	2	metric unstated, grpmax FAF used; MAF >=0.005 for autosomal recessive
+OTOF	GN023	BS1_supporting	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; MAF >=0.0007 for autosomal recessive
+OTOF	GN023	PM2	grpmax_af	le	7e-05	2000	1	absent or <=0.00007 for autosomal recessive
+DICER1	GN024	BA1	grpmax_faf	gt	0.003	2000	5	metric unstated, grpmax FAF used; >0.003 in gnomAD subpops, >2,000 alleles, min 5 alleles
+DICER1	GN024	BS1	grpmax_faf	gt	0.0003	2000	5	metric unstated, grpmax FAF used; >0.0003 in gnomAD subpops, >2,000 alleles, min 5 alleles
+GATM	GN025	BA1	grpmax_faf	gt	0.0005	2000	2	GrpMax (lower bound 95%ile) >0.0005 in gnomAD
+GATM	GN025	BS1	grpmax_faf	gt	0.0001	2000	2	GrpMax (lower bound 95%ile) >0.0001 in gnomAD
+GAMT	GN026	BA1	grpmax_faf	gt	0.003	2000	2	metric unstated, grpmax FAF used; AF >0.003 in continental pop with >2000 alleles
+GAMT	GN026	BS1	grpmax_faf	gt	0.001	2000	2	metric unstated, grpmax FAF used; AF >0.001 in continental pop with >2000 alleles
+SLC6A8	GN027	BS1	grpmax_faf	ge	0.0002	2000	2	Grpmax FAF >=0.0002
+TCF4	GN032	BS1	grpmax_faf	ge	8.3e-06	2000	2	metric unstated, grpmax FAF used; >=0.0000083 and <0.000083 in any sub-population; >=2000 alleles
+TCF4	GN032	PM2	ac	le	0	0	0	Absent, zero observations in control databases
+SLC9A6	GN033	BA1	grpmax_faf	ge	8.3e-05	2000	2	metric unstated, grpmax FAF used; present at >=0.000083 in any sub-population, >=2,000 alleles
+SLC9A6	GN033	BS1	grpmax_faf	ge	8.3e-06	2000	2	metric unstated, grpmax FAF used; range >=0.0000083 and <0.000083; lower bound used
+SLC9A6	GN033	PM2	ac	le	0	0	0	Use if absent, zero observations in control databases
+CDKL5	GN034	PM2	ac	le	0	0	0	use if absent, zero observations in control databases
+FOXG1	GN035	BA1	grpmax_faf	ge	8.3e-05	2000	2	metric unstated, grpmax FAF used; >=0.000083 in any sub-population, >=2,000 alleles
+FOXG1	GN035	BS1	grpmax_faf	ge	8.3e-06	2000	2	metric unstated, grpmax FAF used; >=0.0000083 and <0.000083 in any sub-population, >=2,000 alleles
+FOXG1	GN035	PM2	ac	le	0	0	0	absent: zero observations in control databases
+UBE3A	GN037	BA1	grpmax_faf	ge	8.3e-05	2000	2	metric unstated, grpmax FAF used; >=0.000083 in any sub-population; >=2000 alleles
+UBE3A	GN037	BS1	grpmax_faf	ge	8.3e-06	2000	2	metric unstated, grpmax FAF used; >=0.0000083 and <0.000083 in any sub-population; >=2000 alleles
+UBE3A	GN037	PM2	ac	le	0	0	0	Absent, zero observations in control databases
+SHOC2	GN038	BA1	grpmax_faf	ge	0.0005	2000	2	GnomAD filtering allele frequency >=0.05%
+SHOC2	GN038	BS1	grpmax_faf	ge	0.00025	2000	2	GnomAD filtering allele frequency >=0.025%
+SHOC2	GN038	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+NRAS	GN039	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+NRAS	GN039	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+NRAS	GN039	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+RAF1	GN040	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+RAF1	GN040	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+RAF1	GN040	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+SOS1	GN041	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD filtering AF >=0.05%
+SOS1	GN041	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD filtering AF >=0.025%
+SOS1	GN041	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+SOS2	GN042	BA1	grpmax_faf	ge	0.0005	2000	2	GnomAD filtering allele frequency >=0.05%
+SOS2	GN042	BS1	grpmax_faf	ge	0.00025	2000	2	GnomAD filtering allele frequency >=0.025%
+SOS2	GN042	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+PTPN11	GN043	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+PTPN11	GN043	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+PTPN11	GN043	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+KRAS	GN044	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+KRAS	GN044	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+KRAS	GN044	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+MAP2K1	GN045	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD filtering AF >=0.05%
+MAP2K1	GN045	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD filtering AF >=0.025%
+MAP2K1	GN045	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+HRAS	GN046	BA1	grpmax_faf	ge	0.0005	2000	2	GnomAD filtering allele frequency >=0.05%
+HRAS	GN046	BS1	grpmax_faf	ge	0.00025	2000	2	GnomAD filtering allele frequency >=0.025%
+HRAS	GN046	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+RIT1	GN047	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+RIT1	GN047	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+RIT1	GN047	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+MAP2K2	GN048	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+MAP2K2	GN048	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+MAP2K2	GN048	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+BRAF	GN049	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD filtering AF >=0.05%
+BRAF	GN049	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD filtering AF >=0.025%
+BRAF	GN049	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+SCN2A	GN068	BA1	grpmax_faf	gt	0.0001	10000	5	metric unstated, grpmax FAF used; above 0.01%; >=5 alleles if min 10,000 alleles assessed
+SCN2A	GN068	BS1	grpmax_faf	gt	2e-06	10000	5	metric unstated, grpmax FAF used; above 0.0002%; >=5 alleles if min 10,000 alleles assessed
+SCN2A	GN068	PM2	ac	le	1	0	0	One or fewer alleles (if min 10,000 alleles assessed)
+SCN3A	GN069	BA1	grpmax_faf	gt	0.0001	10000	5	metric unstated, grpmax FAF used; AF above 0.01%, >=5 alleles if min 10,000 alleles assessed
+SCN3A	GN069	BS1	grpmax_faf	gt	2e-06	10000	5	metric unstated, grpmax FAF used; AF above 0.0002%, >=5 alleles if min 10,000 alleles assessed
+SCN3A	GN069	PM2	ac	le	1	0	0	one or fewer alleles (if min 10,000 alleles assessed; AN condition not encoded)
+SCN8A	GN070	BA1	grpmax_faf	gt	0.0001	10000	5	metric unstated, grpmax FAF used; AF above 0.01%, >=5 alleles if >=10,000 alleles assessed
+SCN8A	GN070	BS1	grpmax_faf	gt	2e-06	10000	5	metric unstated, grpmax FAF used; AF above 0.0002%, >=5 alleles if >=10,000 alleles assessed
+SCN8A	GN070	PM2	ac	le	1	0	0	One or fewer alleles (if >=10,000 alleles assessed)
+F8	GN071	BA1	grpmax_faf	ge	0.000333	2000	2	metric unstated, grpmax FAF used; MAF cutoff >=0.0333% (0.000333)
+F8	GN071	BS1	grpmax_faf	ge	3.33e-05	2000	2	metric unstated, grpmax FAF used; MAF cutoff >=0.00333% (0.0000333)
+PALB2	GN077	BA1	grpmax_faf	gt	0.001	2000	2	Grpmax Filtering AF >.1% in gnomAD
+PALB2	GN077	BS1	grpmax_faf	gt	0.0001	2000	2	Grpmax Filtering AF >.01% in gnomAD
+PALB2	GN077	PM2	grpmax_af	le	3.33e-06	2000	1	Frequency <=1/300,000 (0.000333%) in highest gnomAD subpopulation
+VHL	GN078	BA1	grpmax_faf	ge	0.000156	2000	2	BA1 cut off >=0.000156 GroupMax FAF
+VHL	GN078	BS1	grpmax_faf	ge	1.56e-05	2000	2	BS1 cut off >=0.0000156 GroupMax FAF
+VHL	GN078	PM2	grpmax_faf	le	1.56e-06	2000	1	absent or <=0.00000156 GroupMax FAF; threshold rule used
+GP1BA	GN079	BA1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; gnomAD MAF >=0.001
+GP1BA	GN079	BS1	grpmax_faf	ge	0.0005	2000	2	metric unstated, grpmax FAF used; gnomAD MAF >=0.0005 but <0.001
+GP1BA	GN079	PM2	grpmax_af	le	0.000111	2000	1	gnomAD MAF <=0.0001114
+F9	GN080	BA1	grpmax_faf	ge	5.56e-05	2000	2	metric unstated, grpmax FAF used; MAF cutoff >=0.0000556
+F9	GN080	BS1	grpmax_faf	ge	5.56e-06	2000	2	metric unstated, grpmax FAF used; MAF cutoff >=0.00000556
+VWF	GN081	BA1	grpmax_af	gt	0.1	2000	2	Popmax MAF >0.1 in gnomAD
+VWF	GN081	BS1	grpmax_af	gt	0.01	2000	2	Popmax MAF >0.01 in gnomAD
+VWF	GN081	PM2	grpmax_af	lt	0.0001	2000	1	popmax MAF <0.0001 in gnomAD
+GP1BB	GN082	BA1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; gnomAD MAF >=0.001
+GP1BB	GN082	BS1	grpmax_faf	ge	0.0005	2000	2	metric unstated, grpmax FAF used; MAF >=0.0005 but <0.001 (upper bound dropped)
+GP1BB	GN082	PM2	grpmax_af	le	6.52e-05	2000	1	gnomAD MAF <=0.00006517
+GP9	GN083	BA1	grpmax_faf	ge	0.001	2000	2	metric unstated, grpmax FAF used; gnomAD MAF >=0.001
+GP9	GN083	BS1	grpmax_faf	ge	0.0007	2000	2	metric unstated, grpmax FAF used; gnomAD MAF >=0.0007 but <0.001
+GP9	GN083	PM2	grpmax_af	le	3.29e-05	2000	1	gnomAD MAF <=0.0000329
+SERPINC1	GN084	BA1	grpmax_faf	ge	0.002	2000	2	metric unstated, grpmax FAF used; popmax MAF >=0.002 in gnomAD
+SERPINC1	GN084	BS1	grpmax_faf	gt	0.0002	2000	2	metric unstated, grpmax FAF used; Popmax MAF >0.0002 in gnomAD
+SERPINC1	GN084	PM2	grpmax_af	lt	2e-05	2000	1	popmax MAF <0.00002 in gnomAD
+HNF4A	GN085	BA1	grpmax_faf	ge	0.0001	2000	2	gnomAD Grpmax FAF >= 1:10,000 (0.0001)
+HNF4A	GN085	BS1	grpmax_faf	ge	3.3e-05	2000	2	gnomAD Grpmax FAF >= 1:30,000 (0.000033)
+HNF4A	GN085	PM2	grpmax_faf	le	3e-06	2000	1	gnomAD Grpmax FAF <= 1:333,000 (0.000003)
+GCK	GN086	BA1	grpmax_faf	ge	0.0001	2000	2	Grpmax FAF >=1:10,000 (0.0001)
+GCK	GN086	BS1	grpmax_faf	ge	4e-05	2000	2	Grpmax FAF >=1:25,000 (0.00004)
+GCK	GN086	PM2	grpmax_faf	le	3e-06	2000	1	Grpmax FAF <=1:333,000 (<=0.000003)
+MRAS	GN087	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+MRAS	GN087	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+MRAS	GN087	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+APC	GN089	BA1	grpmax_faf	ge	0.001	2000	2	Popmax Filtering AF >=0.1% (0.001)
+APC	GN089	BS1	grpmax_faf	ge	1e-05	2000	2	Popmax Filtering AF >=0.001% (0.00001)
+BRCA1	GN092	BA1	grpmax_faf	gt	0.001	2000	2	FAF >0.001 in gnomAD non-founder populations
+BRCA1	GN092	BS1	grpmax_faf	gt	0.0001	2000	2	FAF >0.0001 in gnomAD non-founder populations
+BRCA1	GN092	BS1_supporting	grpmax_faf	gt	2e-05	2000	2	FAF >0.00002 and <=0.0001 (upper bound dropped)
+BRCA1	GN092	PM2	ac	le	0	0	0	absent from controls in gnomAD (read depth >=25 not encoded)
+LZTR1	GN094	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+LZTR1	GN094	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+LZTR1	GN094	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+MYBPC3	GN095	BA1	grpmax_faf	ge	0.001	2000	2	FAF >=0.001 in gnomAD popmax
+MYBPC3	GN095	BS1	grpmax_faf	ge	0.0002	2000	2	FAF >=0.0002 in gnomAD popmax
+BRCA2	GN097	BA1	grpmax_faf	gt	0.001	2000	2	FAF >0.1% (FAF > 0.001) gnomAD, non-founder populations
+BRCA2	GN097	BS1	grpmax_faf	gt	0.0001	2000	2	FAF >0.01% (FAF > 0.0001) gnomAD, non-founder populations
+BRCA2	GN097	BS1_supporting	grpmax_faf	gt	2e-05	2000	2	FAF >0.002% (>0.00002) and <=0.01%; lower bound used
+BRCA2	GN097	PM2	ac	le	0	0	0	Absent from controls in gnomAD v2.1/v3.1 (non-cancer)
+TNNI3	GN098	BA1	grpmax_faf	ge	0.001	2000	2	popmax FAF >=0.001 in gnomAD
+TNNI3	GN098	BS1	grpmax_faf	ge	0.0001	2000	2	popmax FAF >=0.0001 for TNNI3
+TNNT2	GN099	BA1	grpmax_faf	ge	0.001	2000	2	FAF in gnomAD popmax >=0.001
+TNNT2	GN099	BS1	grpmax_faf	ge	0.0001	2000	2	FAF in gnomAD popmax >=0.0001
+TPM1	GN100	BA1	grpmax_faf	ge	0.001	2000	2	FAF >=0.001 in gnomAD popmax
+TPM1	GN100	BS1	grpmax_faf	ge	0.0001	2000	2	FAF >=0.0001 in gnomAD popmax
+ACTC1	GN101	BA1	grpmax_faf	ge	0.001	2000	2	FAF in gnomAD popmax >=0.001
+ACTC1	GN101	BS1	grpmax_faf	ge	0.0001	2000	2	FAF in gnomAD popmax >=0.0001
+MYL2	GN102	BA1	grpmax_faf	ge	0.001	2000	2	popmax FAF >=0.001 in gnomAD
+MYL2	GN102	BS1	grpmax_faf	ge	0.0001	2000	2	popmax FAF >=0.0001 for MYL2
+MYL3	GN103	BA1	grpmax_faf	ge	0.001	2000	2	FAF in gnomAD popmax >=0.001
+MYL3	GN103	BS1	grpmax_faf	ge	0.0001	2000	2	FAF in gnomAD popmax >=0.0001
+CYP1B1	GN104	BA1	grpmax_faf	ge	0.05	2000	2	metric unstated, grpmax FAF used; Allele frequency >=0.05 in population databases
+CYP1B1	GN104	BS1	grpmax_faf	ge	0.01	2000	2	metric unstated, grpmax FAF used; Allele frequency >=0.01 (1%) in population databases
+CYP1B1	GN104	PM2	grpmax_af	le	0.0005	2000	1	Allele frequency <=0.0005 in population databases
+ABCD1	GN105	BA1	grpmax_faf	ge	0.00017	2000	2	Total Grpmax FAF cutoff >=0.017% (0.00017)
+ABCD1	GN105	BS1	grpmax_faf	ge	1.7e-05	2000	2	Total Grpmax FAF cutoff >=0.0017% (0.000017)
+KCNQ1	GN112	BA1	grpmax_af	ge	0.004	2000	2	max gnomAD continental AF >=0.004
+KCNQ1	GN112	BS1	grpmax_af	ge	0.0004	2000	2	max gnomAD continental AF >=0.0004
+KCNQ1	GN112	PM2	grpmax_af	lt	1e-05	2000	1	max gnomAD continental AF <0.00001
+FOXN1	GN113	BA1	grpmax_faf	gt	0.00447	2000	2	gnomAD Grpmax FAF >0.00447
+FOXN1	GN113	BS1	grpmax_faf	gt	0.00141	2000	2	gnomAD Grpmax FAF >0.00141 (bottleneck-pop alternative dropped)
+FOXN1	GN113	PM2	grpmax_faf	le	2.41e-05	2000	1	gnomAD Grpmax FAF <=0.00002412
+ADA	GN114	BA1	grpmax_faf	gt	0.00721	2000	2	gnomAD popmax filtering allele frequency >0.00721
+ADA	GN114	BS1	grpmax_faf	gt	0.00161	2000	2	gnomAD popmax filtering allele frequency >0.00161
+MLH1	GN115	BA1	grpmax_faf	ge	0.001	2000	2	gnomAD v4 Grpmax FAF >=0.001 (founder variants excluded)
+MLH1	GN115	BS1	grpmax_faf	ge	0.0001	2000	2	Grpmax FAF >=0.0001 and <0.001 (upper bound dropped)
+MLH1	GN115	PM2	grpmax_af	lt	2e-05	2000	1	allele frequency <0.00002 (<1 in 50,000 alleles) gnomAD v4
+DCLRE1C	GN116	BA1	grpmax_faf	gt	0.00346	2000	2	gnomAD popmax FAF >0.00346
+DCLRE1C	GN116	BS1	grpmax_faf	gt	0.00078	2000	2	gnomAD popmax FAF >0.00078
+IL7R	GN119	BA1	grpmax_faf	gt	0.00566	2000	2	gnomAD popmax FAF >0.00566
+IL7R	GN119	BS1	grpmax_faf	gt	0.00126	2000	2	gnomAD popmax FAF >0.00126
+JAK3	GN121	BA1	grpmax_faf	gt	0.00447	2000	2	gnomAD popmax filtering allele frequency >0.00447
+JAK3	GN121	BS1	grpmax_faf	gt	0.001	2000	2	gnomAD popmax filtering allele frequency >0.00100
+CTLA4	GN122	BA1	grpmax_faf	ge	1.11e-05	2000	2	GrpMax FAF >=1.11e-5 and >=5 alleles total
+CTLA4	GN122	BA1	ac	ge	5	0	0	at least 5 alleles total across all populations
+CTLA4	GN122	BS1	grpmax_faf	ge	1.11e-06	2000	2	GrpMax FAF >=1.11e-6 and >=3 alleles total
+CTLA4	GN122	BS1	ac	ge	3	0	0	at least 3 alleles total across all populations
+CTLA4	GN122	PM2	af	lt	1.43e-07	0	0	total allele frequency lower than 1.43e-7 across all populations
+RAG1	GN123	BA1	grpmax_faf	gt	0.00872	2000	2	gnomAD popmax FAF >0.00872
+RAG1	GN123	BS1	grpmax_faf	gt	0.00195	2000	2	gnomAD popmax FAF >0.00195
+RAG2	GN124	BA1	grpmax_faf	gt	0.00872	2000	2	gnomAD popmax FAF >0.00872
+RAG2	GN124	BS1	grpmax_faf	gt	0.00195	2000	2	gnomAD popmax FAF >0.00195
+BMPR2	GN125	BA1	grpmax_faf	gt	0.01	1000	2	metric unstated, grpmax FAF used; above 1% in gnomAD, subpopulation with >=1,000 allele counts
+BMPR2	GN125	BS1	grpmax_faf	ge	0.001	1000	2	metric unstated, grpmax FAF used; >=0.1% in gnomAD controls, highest subpop with >=1,000 allele counts
+BMPR2	GN125	PM2	grpmax_af	lt	0.0001	1000	1	<0.01% in gnomAD controls, highest subpop with >=1,000 allele counts
+RRAS2	GN127	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD FAF >=0.05%
+RRAS2	GN127	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD FAF >=0.025%
+RRAS2	GN127	PM2	ac	le	0	0	0	variant must be absent from controls (gnomAD)
+PPP1CB	GN128	BA1	grpmax_faf	ge	0.0005	2000	2	gnomAD filtering AF >=0.05%
+PPP1CB	GN128	BS1	grpmax_faf	ge	0.00025	2000	2	gnomAD filtering AF >=0.025%
+PPP1CB	GN128	PM2	ac	le	0	0	0	Variant must be absent from controls (gnomAD)
+IL2RG	GN129	BA1	grpmax_faf	gt	0.0111	2000	2	gnomAD popmax filtering allele frequency >0.01110
+IL2RG	GN129	BS1	grpmax_faf	gt	0.00249	2000	2	gnomAD popmax filtering allele frequency >0.00249
+ACVRL1	GN135	BA1	grpmax_faf	ge	0.01	2000	2	Popmax FAF >=1%
+ACVRL1	GN135	BS1	grpmax_faf	gt	0.002	2000	2	Popmax FAF >0.2% to <1% (homozygote alternative and upper bound dropped)
+ACVRL1	GN135	BS1_supporting	grpmax_faf	gt	0.0008	2000	2	Popmax FAF >0.08% to 0.2% (upper bound dropped)
+ENG	GN136	BA1	grpmax_faf	ge	0.01	2000	2	AF >=1% based on Popmax FAF
+ENG	GN136	BS1	grpmax_faf	gt	0.002	2000	2	>0.2% to <1% Popmax FAF (alt. branch with >=2 homozygotes dropped)
+ENG	GN136	BS1_supporting	grpmax_faf	gt	0.0008	2000	2	>0.08% to 0.2% gnomAD Popmax FAF
+ENG	GN136	PM2	grpmax_af	lt	4e-05	2000	1	<6 total alleles or <0.00004 in subpopulations (frequency branch used)
+MSH2	GN137	BA1	grpmax_faf	ge	0.001	2000	2	gnomAD v4 Grpmax FAF >=0.001 (founder exclusion not encoded)
+MSH2	GN137	BS1	grpmax_faf	ge	0.0001	2000	2	gnomAD v4 Grpmax FAF >=0.0001 and <0.001 (upper bound dropped)
+MSH2	GN137	PM2	grpmax_af	lt	2e-05	2000	1	<0.00002 in gnomAD v4 (metric unstated, grpmax AF used)
+MSH6	GN138	BA1	grpmax_faf	ge	0.0022	2000	2	GnomAD v4 Grpmax FAF >= 0.0022; founder variants excluded
+MSH6	GN138	BS1	grpmax_faf	ge	0.00022	2000	2	GnomAD v4 Grpmax FAF >=0.00022 and <0.0022; lower bound used
+MSH6	GN138	PM2	grpmax_af	lt	2e-05	2000	1	Absent/extremely rare: <0.00002 (<1 in 50,000 alleles) in gnomAD v4
+PMS2	GN139	BA1	grpmax_faf	ge	0.0028	2000	2	gnomAD v4 Grpmax FAF >=0.0028 (founder variants excluded)
+PMS2	GN139	BS1	grpmax_faf	ge	0.00028	2000	2	Grpmax FAF >=0.00028 and <0.0028 (upper bound dropped)
+PMS2	GN139	PM2	grpmax_af	lt	2e-05	2000	1	allele frequency <0.00002 (<1 in 50,000 alleles) gnomAD v4
+PIK3CD	GN141	BA1	grpmax_faf	ge	0.00316	2000	2	GrpMax FAF >=0.00316 in gnomAD v4.1.0
+PIK3CD	GN141	BS1	grpmax_faf	ge	0.000316	2000	2	GrpMax FAF >=0.000316 in gnomAD v4.1.0
+PIK3CD	GN141	PM2	af	lt	1.32e-06	0	0	total allele frequency <0.00000132 across all populations
+NEB	GN146	BA1	grpmax_faf	ge	0.00559	2000	2	FAF >=0.00559; populations >=2000 alleles and >1 observation
+NEB	GN146	BS1	grpmax_faf	ge	0.000237	2000	2	FAF >=0.000237; populations >=2000 alleles and >1 observation
+NEB	GN146	PM2	grpmax_af	le	5.59e-05	2000	1	MAF <=0.0000559 in databases of >=2000 alleles; 1 allele allowed
+ACTA1	GN147	BA1	grpmax_faf	ge	7.81e-05	2000	2	FAF >=0.0000781 for AD; continental pops >=2000 alleles and >1 observation
+ACTA1	GN147	BS1	grpmax_faf	ge	7.81e-06	2000	2	FAF >=0.00000781 for AD; continental pops >=2000 alleles and >1 observation
+ACTA1	GN147	PM2	ac	le	1	0	0	Absent (1 allele allowed) in databases of >=2000 alleles, AD
+DNM2	GN148	BA1	grpmax_faf	ge	1.5e-06	2000	2	FAF >=0.0000015; continental pops >=2000 alleles and >1 observation
+DNM2	GN148	BS1	grpmax_faf	ge	1.5e-07	2000	2	FAF >=0.00000015; continental pops >=2000 alleles and >1 observation
+DNM2	GN148	PM2	ac	le	1	0	0	absent in databases of >=2000 alleles (1 allele allowed)
+MTM1	GN149	BA1	grpmax_faf	ge	1.6e-05	2000	2	FAF >=0.000016; populations >=2000 alleles and >1 observation
+MTM1	GN149	BS1	grpmax_faf	ge	1.6e-06	2000	2	FAF >=0.0000016; populations >=2000 alleles and >1 observation
+OTC	GN156	BS1	grpmax_faf	gt	0.002	2000	2	Grpmax FAF >0.002000 (0.2%) in current gnomAD
+GFAP	GN157	BA1	grpmax_faf	ge	0.0001	2000	2	gnomAD v4.1.0 FAF >=0.01%
+GFAP	GN157	BS1	grpmax_faf	ge	1e-05	2000	2	gnomAD v4.1.0 FAF >=0.001%
+GFAP	GN157	PM2	ac	le	0	0	0	absent in gnomAD
+GALT	GN158	BA1	grpmax_faf	ge	0.01	2000	2	MAF >=0.01 (PopMax FAF)
+GALT	GN158	BS1	grpmax_faf	ge	0.005	2000	2	MAF >=0.005 (PopMax FAF)
+GALT	GN158	PM2	grpmax_faf	le	0.0005	2000	1	PopMax FAF <=0.0005
+PIK3R1	GN160	BA1	grpmax_faf	ge	0.00316	2000	2	GrpMax FAF >=0.00316 in gnomAD v4.1.0
+PIK3R1	GN160	BS1	grpmax_faf	ge	0.000316	2000	2	GrpMax FAF >=0.000316 in gnomAD v4.1.0
+PIK3R1	GN160	PM2	af	lt	1.32e-06	0	0	total allele frequency <0.00000132 across all gnomAD populations
+PAX6	GN162	BA1	grpmax_faf	ge	0.0001	2000	2	Total Grpmax FAF >=0.0001
+PAX6	GN162	BS1	grpmax_faf	ge	1e-05	2000	2	Total Grpmax FAF >=0.00001
+PAX6	GN162	PM2	grpmax_af	le	1e-06	2000	1	Popmax MAF <=0.000001 (1x10-6) in gnomAD
+ABCA4	GN164	BA1	grpmax_af	gt	0.163	2000	2	Grpmax allele frequency cutoff greater than 0.163
+ABCA4	GN164	BS1	grpmax_af	gt	0.0163	2000	2	Grpmax allele frequency cutoff greater than 0.0163
+ABCA4	GN164	BS1_supporting	grpmax_af	gt	0.00163	2000	2	Grpmax allele frequency cutoff greater than 0.00163
+ABCA4	GN164	PM2	af	lt	0.0001	0	0	Total MAF <0.0001 in gnomAD
+GUCY2D	GN167	BA1	grpmax_faf	gt	0.016	2000	2	Grpmax FAF cutoff >0.016
+GUCY2D	GN167	BS1	grpmax_faf	ge	0.0016	2000	2	Grpmax FAF 0.0016 - 0.016
+GUCY2D	GN167	PM2	af	le	0.0004	0	0	gnomAD total allele frequency <= 4.0 x 10 -4
+HBB	GN170	BA1	grpmax_faf	ge	0.005	2000	5	metric unstated, grpmax FAF used; >=0.005 (0.5%), general pop >=2000 alleles, present in >=5 alleles
+HBB	GN170	BS1	grpmax_faf	ge	0.001	2000	5	metric unstated, grpmax FAF used; >=0.001 (0.1%), general pop >=2000 alleles, present in >=5 alleles
+HBB	GN170	PM2	grpmax_af	lt	0.0001	2000	1	Allele frequency <0.0001 (0.01%) in gnomAD
+DYSF	GN180	BA1	grpmax_faf	gt	0.003	2000	2	Grpmax FAF >0.003
+DYSF	GN180	BS1	grpmax_faf	gt	0.001	2000	2	Grpmax FAF >0.001
+SGCB	GN184	BA1	grpmax_faf	gt	0.002	2000	2	Grpmax FAF >0.002
+SGCB	GN184	BS1	grpmax_faf	gt	0.0009	2000	2	Grpmax FAF >0.0009
+SGCG	GN185	BA1	grpmax_faf	gt	0.002	2000	2	Grpmax FAF >0.002
+SGCG	GN185	BS1	grpmax_faf	gt	0.0009	2000	2	Grpmax FAF >0.0009
+SGCD	GN186	BA1	grpmax_faf	gt	0.002	2000	2	Grpmax FAF >0.002
+SGCD	GN186	BS1	grpmax_faf	gt	0.0009	2000	2	Grpmax FAF >0.0009
+CAPN3	GN187	BA1	grpmax_faf	gt	0.003	2000	2	Grpmax FAF >0.003
+CAPN3	GN187	BS1	grpmax_faf	gt	0.001	2000	2	Grpmax FAF >0.001
+ANO5	GN188	BA1	grpmax_faf	gt	0.003	2000	2	Grpmax FAF >0.003
+ANO5	GN188	BS1	grpmax_faf	gt	0.001	2000	2	Grpmax FAF >0.001
+SGCA	GN189	BA1	grpmax_faf	gt	0.002	2000	2	Grpmax FAF >0.002
+SGCA	GN189	BS1	grpmax_faf	gt	0.0009	2000	2	Grpmax FAF >0.0009
+AIPL1	GN208	BA1	grpmax_faf	ge	0.0057	2000	2	gnomAD Grpmax FAF cutoff >=0.0057
+AIPL1	GN208	BS1	grpmax_faf	ge	0.00057	2000	2	Grpmax FAF 0.00057 - 0.00569 (upper bound dropped)
+AIPL1	GN208	PM2	af	le	0.0004	0	0	gnomAD total allele frequency <=4.0e-4
+CEP290	GN226	BA1	grpmax_faf	gt	0.016	2000	2	Grpmax FAF cutoff >0.016
+CEP290	GN226	BS1	grpmax_faf	ge	0.0016	2000	2	Grpmax FAF 0.0016 - 0.016
+CEP290	GN226	PM2	af	le	0.0006	0	0	gnomAD total allele frequency <= 6.0 x 10 -4

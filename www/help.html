@@ -95,6 +95,9 @@
   <a href="#acmg">ACMG Overview</a>
   <a href="#acmg-scoring">Scoring Engine</a>
   <a href="#acmg-criteria">Criteria Details</a>
+  <a href="#engine-options">Caps &amp; Options</a>
+  <a href="#own-record">Own ClinVar Record</a>
+  <a href="#comment">Clinical Comment</a>
   <a href="#clinvar-logic">ClinVar Logic</a>
   <a href="#gene-calibration">Gene Calibration</a>
   <a href="#geneinfo">GeneInfo Tab</a>
@@ -519,17 +522,11 @@
   <h3 style="color:#b91c1c;">&#9670; Pathogenic Evidence Tags</h3>
 
   <div class="group-box" style="margin-top:14px;">
-    <div class="group-box-title">PS1 / PS1_moderate / PS1_supporting - Pathogenic (star-weighted) &nbsp;<span class="tag ps">PS1</span>&nbsp;<span class="tag pm">PS1_mod</span>&nbsp;<span class="tag pp">PS1_sup</span>&nbsp; +4 / +2 / +1 pts</div>
-    <p><strong>Trigger:</strong> ClinVar contains the <em>exact same amino acid change</em>, classified as <em>Pathogenic</em>. Strength is scaled by ClinVar review star rating:</p>
-    <table class="data-table" style="max-width:480px;margin:8px 0;">
-      <tr><th>ClinVar Stars</th><th>Review Status</th><th>PS1 Strength</th><th>Points</th></tr>
-      <tr><td>&#9733;&#9733;&#9733;&#9733; / &#9733;&#9733;&#9733;</td><td>Practice guideline / Expert panel</td><td>PS1 Strong</td><td>+4</td></tr>
-      <tr><td>&#9733;&#9733;</td><td>Multiple submitters, criteria provided</td><td>PS1 Strong</td><td>+4</td></tr>
-      <tr><td>&#9733;</td><td>Single submitter, criteria provided</td><td>PS1_moderate</td><td>+2</td></tr>
-      <tr><td>&#9734;</td><td>No assertion criteria provided</td><td>PS1_supporting</td><td>+1</td></tr>
-    </table>
-    <p><strong>Rationale:</strong> A 0-star ClinVar assertion without assertion criteria carries far less evidentiary weight than a 4-star expert panel classification. Star-weighting follows GeneBe implementation (Maj et al. (2023) [18]).</p>
-    <p><strong>Exclusions:</strong> Mutually exclusive with PM5. If ClinVar significance is only <em>Likely Pathogenic</em>, PS1 is downgraded to PM5, which is itself star-weighted (+2 at &ge;2 stars, +1 below). Suppressed when BA1 or BS1 fires.</p>
+    <div class="group-box-title">PS1 / PS1_moderate - Pathogenic (opt-in) &nbsp;<span class="tag ps">PS1</span>&nbsp;<span class="tag pm">PS1_mod</span>&nbsp; +4 / +2 pts</div>
+    <p><strong>Not awarded from an exact amino-acid match (since 1.2.8).</strong> PS1 means a <em>different nucleotide change</em> that produces the same amino acid change as an established pathogenic variant. With protein-level input, an exact amino-acid match in ClinVar cannot be told apart from the variant's own record, so scoring it as PS1 re-scores ClinVar's assertion about this very variant as Strong evidence. Earlier releases did this (the "self-match"); it inflated agreement with any ClinVar-derived benchmark.</p>
+    <p><strong>True PS1 (off by default):</strong> with <code>options(varviz.ps1_nucleotide = TRUE)</code> and a c. change supplied (<code>hgvs_c</code>), PS1 fires when ClinVar holds the same amino acid change from a <em>different</em> c. change on the same transcript: Pathogenic &rarr; PS1 (+4), Likely Pathogenic &rarr; PS1_moderate (+2). Entries on other transcripts are ignored.</p>
+    <p><strong>Exclusions:</strong> Mutually exclusive with PM5. Suppressed when BA1 or BS1 fires. Withheld in Pass-Blind.</p>
+    <p><strong>PP5 (retired):</strong> the variant's own ClinVar P/LP record is not scored. <code>options(varviz.pp5_self = TRUE)</code> scores it as PP5 (+1) for tool comparisons only; ClinGen SVI retired PP5.</p>
     <p><strong>Data source:</strong> NCBI ClinVar via E-utilities.</p>
   </div>
 
@@ -555,16 +552,22 @@
       <li>UniProt domain hit <em>and</em> neighborhood hotspot (pathways 3+4 combined).</li>
       <li>A moderate PM1 from any pathway converges with a permutation-significant &plusmn;15 aa ClinVar focal hotspot.</li>
     </ul>
-    <p><strong>Not applied when:</strong> gnomAD AF &gt; 1% (BS1/BA1 range).</p>
+    <p><strong>Hotspot alone outside aligned domains (since 1.2.17):</strong> when the &plusmn;15 aa ClinVar neighbourhood is the only pathway that fires, PM1 is <span class="tag pm">PM1_supporting</span> (+1) where the residue has no Pfam alignment column for the Missense Disfavor Score to assess, and <span class="tag pm">PM1</span> (+2) where the residue is aligned and the score found the change tolerated. Outside aligned domains the hotspot point did not track gnomAD constraint or functional-assay results (<code>options(varviz.pm1_hotspot_alone = "count")</code> restores Moderate everywhere). Since 1.2.18 the rule also applies when the Missense Disfavor Score pathway is switched off: alignment status is recorded either way.</p>
+    <p><strong>Own record excluded (since 1.2.9):</strong> the variant's own ClinVar entry is left out of the &plusmn;15 aa neighbourhood count, the pathogenic-ratio test and the hotspot profile, so its own assertion cannot help earn PM1 (<code>options(varviz.pm1_nbhd_self = TRUE)</code> restores the old count).</p>
+    <p><strong>Benign records counted (since 1.2.11):</strong> the pathogenic-ratio test (P/LP &ge;75% of classified records in the &plusmn;15 aa window) now counts missense Benign/Likely benign ClinVar records; before 1.2.11 the count was always zero, so the test never applied (<code>options(varviz.pm1_nbhd_benign = FALSE)</code> restores it). Optional: <code>options(varviz.pm1_nbhd_missense = TRUE)</code> also restricts the P/LP count and hotspot profile to missense records (off by default).</p>
+    <p><strong>Not applied when:</strong> BS1 or BA1 fires (see the frequency criteria below for their thresholds).</p>
+    <p><strong>Caps:</strong> PM1 and PP3 together contribute at most 4 points (Strong; Pejaver et al. (2022) [13]), and PM1 is capped at the gene's ClinGen VCEP maximum strength where a Released expert-panel specification exists.</p>
     <p><strong>Data sources:</strong> CCRS local file, UniProt features API (domains, plus <code>act_site</code>/<code>binding</code>/<code>site</code> for the functional-residue pathway), ClinVar (neighborhood), ConSurf upload, UCSC REST API, MyVariant.info (GERP++), CCRStoAAC (ScoreCons), local Pfam PSSM table (MDS, last-resort pathway).</p>
   </div>
 
   <div class="group-box">
     <div class="group-box-title">PM2 - Supporting Pathogenic &nbsp;<span class="tag pp">PM2</span>&nbsp; +1 pt</div>
-    <p><strong>Trigger:</strong> gnomAD AF below the prevalence-derived maximum credible allele frequency, or absent from gnomAD.</p>
+    <p><strong>Trigger:</strong> gnomAD allele frequency below the gene's maximum credible allele frequency (from the prevalence, heterogeneity and penetrance parameters), or absent from gnomAD. Never fires together with BA1 or BS1.</p>
+    <p><strong>Frequency used (since 1.2.8):</strong> the pooled gnomAD v4 exome + genome frequency (allele counts and allele numbers summed) when both datasets report the variant; otherwise the one that does. Recessive (biallelic) genes use the gene's maximum credible frequency as the PM2 threshold, not a fixed 1%.</p>
+    <p><strong>Expert-panel rules:</strong> TP53, SCN1A, IDUA, USH2A, MECP2 and RPE65 use their ClinGen VCEP PM2 rules (for example SCN1A: one allele or fewer; TP53: below 0.003%) instead of the general threshold.</p>
     <p><strong>Strength:</strong> Supporting, +1 point &mdash; not the Moderate +2 of ACMG/AMP 2015. The ClinGen Sequence Variant Interpretation Working Group reduced PM2 to Supporting in September 2020, on the reasoning that rarity is expected of almost every candidate disease variant and so discriminates weakly on its own. The criterion keeps its <code>PM2</code> name for continuity with the guidelines; only its weight changed.</p>
     <p><strong>Why it matters.</strong> PM2 fires for nearly every rare variant, so the one-point difference decides the class for any variant whose case rests on rarity plus a gene-level prior plus predictor support and nothing else. It moves far fewer calls for variants that also carry functional, segregation or case-level evidence.</p>
-    <p><strong>Data source:</strong> gnomAD GraphQL API (v4; v2 fallback), with the threshold derived from the prevalence, heterogeneity and penetrance parameters you set.</p>
+    <p><strong>Data source:</strong> gnomAD GraphQL API (v4 exomes and genomes), with the threshold derived from the prevalence, heterogeneity and penetrance parameters you set. <code>options(varviz.freq_fix = FALSE)</code> restores the pre-1.2.8 rules (exome frequency; recessive PM2 below 1%).</p>
   </div>
 
   <div class="group-box">
@@ -599,7 +602,7 @@
 
   <div class="group-box">
     <div class="group-box-title">PM5 / PM5_supporting - Moderate / Supporting Pathogenic &nbsp;<span class="tag pm">PM5</span>&nbsp; +2 pts &nbsp;|&nbsp; <span class="tag pp">PM5_supporting</span>&nbsp; +1 pt</div>
-    <p><strong>Trigger:</strong> A <em>different</em> pathogenic amino acid change exists at the <em>same codon</em> in ClinVar (<code>clinvar_match_type == "position"</code>), or the exact change exists but ClinVar classifies it only as Likely Pathogenic (PS1 downgraded).</p>
+    <p><strong>Trigger:</strong> A <em>different</em> missense change at the <em>same codon</em> is Pathogenic or Likely Pathogenic in ClinVar. The variant's own ClinVar record never counts, whether or not the variant itself is in ClinVar (since 1.2.8; earlier releases also fired PM5 from the variant's own Likely Pathogenic record).</p>
     <p><strong>Strength by ClinVar review status:</strong> like PS1, PM5 is star-weighted; the reference assertion it rests on is only as good as its review status.</p>
     <table class="data-table" style="max-width:480px;margin:8px 0;">
       <tr><th>ClinVar Stars</th><th>Review Status</th><th>PM5 Strength</th><th>Points</th></tr>
@@ -608,19 +611,19 @@
       <tr><td>&#9733;</td><td>Single submitter, criteria provided</td><td>PM5_supporting</td><td>+1</td></tr>
       <tr><td>&#9734;</td><td>No assertion criteria provided</td><td>PM5_supporting</td><td>+1</td></tr>
     </table>
-    <p><strong>Exclusions:</strong> Mutually exclusive with PS1.</p>
+    <p><strong>Exclusions:</strong> Mutually exclusive with PS1. Suppressed when BA1 or BS1 fires. Withheld in Pass-Blind.</p>
+    <p><strong>TP53 expert-panel scope (off by default):</strong> <code>options(varviz.vcep_scope = TRUE)</code> counts only different missense changes that ClinVar holds as Pathogenic at 3 stars (expert-panel reviewed): one gives PM5 (+2), two or more give PM5_strong (+4). Since 1.2.18, a PM1 left out because PS1 fired is restored in Pass-Blind, so Pass-Blind does not depend on whether ClinVar holds a record for the variant.</p>
   </div>
 
   <div class="group-box">
     <div class="group-box-title">PP2 - Supporting Pathogenic &nbsp;<span class="tag pp">PP2</span>&nbsp; +1 pt</div>
-    <p><strong>Trigger (any one of three):</strong></p>
+    <p><strong>Trigger (both required, since 1.2.8):</strong></p>
     <ol>
-      <li>ClinVar contains &ge;3 Pathogenic/Likely Pathogenic missense variants for this gene.</li>
-      <li>ClinGen Gene-Disease Validity is <strong>Definitive</strong> or <strong>Strong</strong>.</li>
-      <li><strong>GeVIR percentile &lt;25</strong>: the gene is highly intolerant to missense variation across 141,456 gnomAD individuals (Abramovs et al. (2020) [17]), indicating missense changes are a common disease mechanism independent of ClinVar ascertainment.</li>
+      <li><strong>Missense is a disease mechanism:</strong> ClinVar contains &ge;3 Pathogenic/Likely Pathogenic variants for this gene, or ClinGen Gene-Disease Validity is <strong>Definitive</strong> or <strong>Strong</strong>.</li>
+      <li><strong>The gene is missense-constrained:</strong> gnomAD missense Z-score &gt; 3.09; when Z is unavailable, GeVIR percentile &lt; 10 (Abramovs et al. (2020) [17]). Earlier releases also fired PP2 from GeVIR &lt; 25 alone.</li>
     </ol>
-    <p><strong>Gated off when:</strong> gnomAD AF &gt; BS1 threshold (BS1 firing suppresses PP2).</p>
-    <p><strong>Data source:</strong> ClinVar API, ClinGen LDH/eRepo, GeVIR gene ranking table (gevirank.org).</p>
+    <p><strong>Gated off when:</strong> BS1 fires, or any PM1 fires (PP2 and PM1 both rest on gene/region-level missense intolerance and are not counted together).</p>
+    <p><strong>Data source:</strong> ClinVar API, ClinGen LDH/eRepo, gnomAD v4.1.2 missense Z for every gene (local table <code>data/vcep/gnomad_v4_misz.tsv</code>, fetched from the gnomAD release file), GeVIR gene ranking table (gevirank.org).</p>
   </div>
 
   <div class="group-box">
@@ -740,20 +743,22 @@
 
   <div class="group-box" style="margin-top:14px;">
     <div class="group-box-title">BA1 - Stand-alone Benign &nbsp;<span class="tag ba">BA1</span>&nbsp; &minus;8 pts</div>
-    <p><strong>Trigger:</strong> gnomAD AF &gt; 5%.</p>
+    <p><strong>Trigger:</strong> allele frequency &gt; 5% in the gnomAD v4 ancestry group where it is highest, measured as the filtering allele frequency (FAF95, the lower 95% bound) on pooled exome + genome counts. Groups counted: African, Latino/admixed American, East Asian, European (non-Finnish), South Asian, each with &ge; 2,000 alleles and &ge; 2 observations; founder populations are excluded. Expert-panel rules replace this for TP53, SCN1A, IDUA, USH2A, MECP2 and RPE65.</p>
+    <p><strong>ClinGen exception list:</strong> variants on the ClinGen SVI BA1 exception list and VCEP frequency exceptions (for example HFE p.H63D, GJB2 p.V37I) do not receive BA1; where the list says so, BS1 and BS2 are also suppressed.</p>
     <p><strong>Effect:</strong> Immediately classifies as <strong>Benign</strong>. Removes all pathogenic tags (PM1, PM2, PM4, PM5, PP2, PP3, PS1). Overrides all other evidence.</p>
   </div>
 
   <div class="group-box">
     <div class="group-box-title">BS1 - Strong Benign &nbsp;<span class="tag bs">BS1</span>&nbsp; &minus;4 pts</div>
-    <p><strong>Trigger:</strong> gnomAD AF &gt; 1% (up to 5%; beyond that is BA1).</p>
-    <p><strong>Effect:</strong> Removes pathogenic moderate/supporting tags (PM1, PP2, PP3, PM5, PS1).</p>
+    <p><strong>Trigger:</strong> ancestry-group filtering allele frequency (as for BA1) &gt; 1% for monoallelic genes, &gt; 5% for biallelic genes; expert-panel rules for the six genes above (for example SCN1A: frequency &gt; 0.0004% with &ge; 5 alleles). <code>options(varviz.freq_bs1_cutoff = TRUE)</code> sets biallelic BS1 at the gene's maximum credible frequency instead (off by default: with generic allelic-heterogeneity settings it misfires on common recessive pathogenic alleles). Not applied to exception-list variants where the list blocks BS1.</p>
+    <p><strong>BS1_supporting (&minus;1):</strong> USH2A expert-panel rule only (0.07%&ndash;0.3%).</p>
+    <p><strong>Effect:</strong> Removes pathogenic moderate/supporting tags (PM1, PP2, PP3, PM5, PS1); with the frequency rules on, PM2 is also not applied.</p>
   </div>
 
   <div class="group-box">
     <div class="group-box-title">BS2 - Strong Benign &nbsp;<span class="tag bs">BS2</span>&nbsp; &minus;4 pts</div>
     <p><strong>Trigger:</strong> Variant observed in homozygous state in gnomAD (<code>nhomalt &gt; 0</code>), or gnomAD AF &gt; 5% as proxy when homozygote count unavailable.</p>
-    <p>Independent of BS1/BA1 - evaluates healthy carrier observation separately.</p>
+    <p>Independent of BS1/BA1 - evaluates healthy carrier observation separately. Not applied to exception-list variants where the list blocks BS2. Note: homozygote observation is not checked against the disorder's penetrance or age of onset.</p>
   </div>
 
   <div class="group-box">
@@ -799,6 +804,57 @@
 </div>
 
 <!-- CLINVAR LOGIC -->
+<h2 id="engine-options">Caps and Optional Rules (1.2.8)</h2>
+<div class="section">
+  <p><strong>Caps applied to every call:</strong></p>
+  <ul>
+    <li>PM1 + PP3 together &le; 4 points (Strong), per Pejaver et al. (2022) [13].</li>
+    <li>PM1, PP2 and PP3 are capped at each gene's ClinGen VCEP maximum strength where a Released specification exists (bundled table <code>data/vcep/max_strength.tsv</code>).</li>
+    <li>An AlphaMissense raise of PP3 is withheld when it alone would carry the call into Pathogenic (see AlphaMissense below).</li>
+    <li>PP1 + PP4 together &le; 5 points.</li>
+  </ul>
+  <p><strong>On by default:</strong> frequency rules (<code>varviz.freq_fix</code>) and the ClinGen frequency exception list (<code>varviz.freq_exceptions</code>). Set either option to <code>FALSE</code> before launching the app to turn it off.</p>
+  <p><strong>Off by default</strong> (set with <code>options(...)</code> before launching; each changes calls):</p>
+  <table class="data-table">
+    <tr><th>Option</th><th>Effect</th></tr>
+    <tr><td><code>varviz.ps1_nucleotide</code></td><td>True PS1 from a different c. change giving the same amino acid</td></tr>
+    <tr><td><code>varviz.pp3_revel_only</code></td><td>PP3/BP4 from REVEL alone at the Pejaver et al. (2022) [13] calibrated thresholds, graded BP4</td></tr>
+    <tr><td><code>varviz.curated_vcep</code></td><td>Per-gene expert-panel PM1 residue lists and REVEL PP3/BP4 cutoffs (<code>data/vcep/curated_rules_20261117.tsv</code>)</td></tr>
+    <tr><td><code>varviz.vcep_scope</code></td><td>TP53 expert-panel PM1 (codons 175/245/248/249/273/282, or cancerhotspots.org: &ge; 10 tumours &rarr; PM1, 2&ndash;9 &rarr; PM1_supporting) and PM5 (3-star Pathogenic references only)</td></tr>
+    <tr><td><code>varviz.cadd_pejaver</code></td><td>CADD PP3 at Supporting &ge; 25.3 / Moderate &ge; 28.1 (default 28.1 / 35)</td></tr>
+    <tr><td><code>varviz.freq_bs1_cutoff</code></td><td>Biallelic BS1 at the gene's maximum credible frequency instead of 5%</td></tr>
+    <tr><td><code>varviz.pp5_self</code></td><td>PP5 (+1) from the variant's own ClinVar P/LP record; retired criterion, for tool comparison only</td></tr>
+  </table>
+  <p>Each <code>VARVIZ_*_TSV</code> environment variable overrides the path of the corresponding bundled table.</p>
+</div>
+
+<h2 id="own-record">The Variant's Own ClinVar Record (1.2.10)</h2>
+<div class="section">
+  <p><strong>Pass-Full is the ClinVar-informed clinical call; Pass-Blind is the independent check.</strong> Pass-Blind uses computed evidence plus the clinical inputs you enter (segregation, de novo, in trans, phenotype) and no ClinVar.</p>
+  <table class="data-table">
+    <tr><th>Own ClinVar record (no conflict)</th><th>Pass-Full</th><th>Pass-Blind</th></tr>
+    <tr><td>&#9733;&#9733; or more, Pathogenic / Likely Pathogenic</td><td>PS1 (+4) / PS1_moderate (+2), and the record is reported as the established call</td><td>Not used</td></tr>
+    <tr><td>&#9733;&#9733; or more, Benign / Likely Benign</td><td>Reported as the established call; no points</td><td>Not used</td></tr>
+    <tr><td>&#9733;, Pathogenic / Likely Pathogenic</td><td>PS1 (+4) / PS1_moderate (+2); computed call reported</td><td>Not used</td></tr>
+    <tr><td>0 stars, VUS, conflicting, or own records that disagree</td><td>Computed call</td><td>Not used</td></tr>
+  </table>
+  <p>When an established call and Pass-Blind fall in different tiers, the card says so and suggests entering case evidence; when the case evidence brings Pass-Blind to the same tier, it reads &ldquo;Pass-Blind agrees&rdquo;. Exported as <code>ClinVar_Concordance</code>, with <code>Final_Source</code>, <code>Computed_Classification</code> and <code>ClinVar_Own_Class/Stars/VCV</code>. Options: <code>varviz.ps1_own_record</code>, <code>varviz.clinvar_established</code>, <code>varviz.clinvar_established_min_stars</code> (default 2).</p>
+</div>
+
+<h2 id="comment">Clinical Comment (1.2.12, 1.2.13, 1.2.16, 1.2.17)</h2>
+<div class="section">
+  <p>Each variant gets a generated comment explaining the criteria that fired. It is shown on the card and exported in the <code>Comment</code> column. These releases changed comment text only; no call moves.</p>
+  <ul>
+    <li><strong>Amino-acid change (1.2.12).</strong> A missense comment opens with the change and the class of both residues, e.g. &ldquo;This sequence change replaces alanine, which is neutral and non-polar, with threonine, which is neutral and polar, at codon 83 of the ADA protein (p.Ala83Thr).&rdquo; Not written for nonsense or synonymous changes.</li>
+    <li><strong>PS1 at every strength (1.2.12).</strong> Before 1.2.12 the PS1 sentence appeared only for full-strength PS1, so PS1_moderate and PS1_supporting were scored but not explained. The sentence now names the tag and its source: the variant's own ClinVar record (&ldquo;reported in ClinVar as likely pathogenic &hellip; (VCV&hellip;, 2-star review status) (PS1_Moderate)&rdquo;), or a different nucleotide change giving the same amino acid change.</li>
+    <li><strong>Established call (1.2.13).</strong> When the variant has an established ClinVar call (see <a href="#own-record">Own ClinVar Record</a>), the comment closes with it, then a separate sentence saying whether the reported call is <em>upgraded</em> or <em>downgraded</em> from the computed one, or matches it:
+      <br>&ldquo;Established classification: ClinVar reports this variant as Likely Pathogenic with a 2-star review status (VCV001517337). The reported classification is therefore upgraded from VUS-High (4 pts on the evidence above) to Likely Pathogenic.&rdquo;
+      <br>On the card this is its own paragraph and follows the case evidence you enter; in the TSV export it is appended to the same line.</li>
+    <li><strong>ClinVar hotspot PM1 (1.2.17).</strong> A PM1 earned only by the ClinVar neighbourhood is described as a cluster of pathogenic ClinVar variants, not as a functional domain. At supporting strength the sentence adds that the residue has no protein-family alignment.</li>
+    <li><strong>PM5 references (1.2.16).</strong> The PM5 sentence names the pathogenic or likely pathogenic changes at the same codon with the highest review-star level, which are the ones that set the PM5 strength. Before 1.2.16, a variant with its own ClinVar record had that record cited here in place of the other changes. Scoring was not affected.</li>
+  </ul>
+</div>
+
 <h2 id="clinvar-logic">ClinVar Matching Logic</h2>
 
 <div class="card">
@@ -809,7 +865,7 @@
       <td><strong>Exact</strong></td>
       <td>User&rsquo;s protein change (3-letter and 1-letter) found verbatim in ClinVar variant name</td>
       <td>&ldquo;<em>&lt;sig&gt;</em>&rdquo; with the matched record hyperlinked to its ClinVar page</td>
-      <td>PS1, PM5</td>
+      <td>None from this record (self-match fix); PM5 from other missense at the codon</td>
     </tr>
     <tr>
       <td><strong>Position</strong></td>
@@ -825,7 +881,7 @@
     </tr>
   </table>
   <div class="tip">
-    <strong>Why this matters:</strong> A stop-gain (p.Cys29Ter) and a missense (p.Cys29Trp) have different molecular consequences. PS1 requires the <em>identical</em> amino acid change. VarViz correctly assigns PM5 for position matches and PS1 only for exact amino acid change matches - preventing inflated pathogenicity calls.
+    <strong>Why this matters:</strong> A stop-gain (p.Cys29Ter) and a missense (p.Cys29Trp) have different molecular consequences, so only missense records count for PM5. An exact match is the variant's own record (or indistinguishable from it at the protein level), so since 1.2.8 it scores neither PS1 nor PM5: counting it would re-score ClinVar's assertion about this variant as new evidence. True PS1 needs a different c. change (opt-in <code>varviz.ps1_nucleotide</code>).
   </div>
 </div>
 
@@ -1006,8 +1062,9 @@ Pathogenic threshold.</p>
   <h3>Inheritance Mode</h3>
   <p>Select <strong>Monoallelic</strong> (autosomal dominant, X-linked) or <strong>Biallelic</strong> (autosomal recessive) in the sidebar. This controls two thresholds:</p>
   <ul>
-    <li><strong>PM2 threshold:</strong> monoallelic = prevalence-derived AF (typically &lt;0.0001); biallelic = 0.01</li>
-    <li><strong>BS1 threshold:</strong> monoallelic = 0.01; biallelic = 0.05</li>
+    <li><strong>PM2 threshold:</strong> the prevalence-derived maximum credible AF for both modes (pooled exome + genome frequency); before 1.2.8, biallelic used a fixed 0.01</li>
+    <li><strong>BS1 threshold:</strong> monoallelic = 0.01; biallelic = 0.05, both on the ancestry-group filtering allele frequency</li>
+    <li>Genes with expert-panel frequency rules (TP53, SCN1A, IDUA, USH2A, MECP2, RPE65) use those rules instead; the variant card names the rule applied.</li>
   </ul>
   <p>The actual thresholds used for each variant are recorded in <code>Analysis_PM2_Threshold</code> and <code>Analysis_BS1_Threshold</code> in the TSV.</p>
 </div>
@@ -1060,6 +1117,9 @@ Pathogenic threshold.</p>
   <tr><td><code>Analysis_Cutoff_Method</code></td><td>Frequency cutoff method: <code>calc_af</code> (prevalence-derived) or <code>manual_ac</code></td></tr>
   <tr><td><code>Analysis_PM2_Threshold</code></td><td>Allele frequency threshold used for PM2 firing</td></tr>
   <tr><td><code>Analysis_BS1_Threshold</code></td><td>Allele frequency threshold used for BS1 firing</td></tr>
+  <tr><td><code>Freq_Basis</code></td><td>What decided the frequency criteria: <code>default</code> (with the AF source) or <code>VCEP GNxxx rules</code>, plus any ClinGen exception applied</td></tr>
+  <tr><td><code>Freq_AF</code></td><td>Allele frequency used for PM2 (pooled exome + genome when both report the variant)</td></tr>
+  <tr><td><code>Freq_GrpmaxFAF</code></td><td>Highest ancestry-group filtering allele frequency (FAF95), used for BA1/BS1</td></tr>
   <tr><td><code>Analysis_AF_Cutoff</code></td><td>Maximum credible AF displayed as dashed line in gnomAD plot</td></tr>
   <tr><td><code>Analysis_AC_Cutoff</code></td><td>Maximum tolerated allele count</td></tr>
   <tr><td><code>Analysis_Prevalence</code></td><td>Disease prevalence used (e.g. "1 in 2000")</td></tr>
@@ -1183,7 +1243,7 @@ Pathogenic threshold.</p>
 
 <div class="card">
   <h3>Required R packages</h3>
-  <p><code>shiny shinyjs shinycssloaders DT plotly ggplot2 dplyr stringr purrr data.table jsonlite curl httr httr2 readr cowplot grid stringi bedr wordcloud tm</code></p>
+  <p><code>shiny shinyjs shinycssloaders DT plotly ggplot2 dplyr stringr purrr data.table jsonlite curl httr readr cowplot grid stringi bedr wordcloud tm</code></p>
 </div>
 
 <footer>VarViz - Protein-centric gene variant visualization - 2026</footer>

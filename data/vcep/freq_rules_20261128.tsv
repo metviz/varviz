@@ -1,0 +1,23 @@
+gene	spec_id	criterion	metric	op	value	min_an	min_ac	source_text
+TP53	GN009	PM2	af	lt	3e-05	0	0	AF < 0.003%
+TP53	GN009	PM2	grpmax_af	lt	4e-05	0	2	any group with multiple alleles must be < 0.004%
+TP53	GN009	BS1	grpmax_faf	ge	3e-04	2000	2	FAF >= 0.0003 in a continental group, >=2000 alleles, >=2 alleles present
+TP53	GN009	BA1	grpmax_faf	ge	1e-03	2000	2	FAF >= 0.001, same group conditions
+SCN1A	GN067	PM2	ac	le	1	0	0	one or fewer alleles
+SCN1A	GN067	BS1	af	gt	4e-06	0	0	AF > 0.0004%
+SCN1A	GN067	BS1	ac	ge	5	0	0	and >= 5 alleles
+SCN1A	GN067	BA1	af	gt	2e-04	0	0	AF > 0.02%
+SCN1A	GN067	BA1	ac	ge	5	0	0	and >= 5 alleles
+IDUA	GN091	PM2	grpmax_af	lt	2.5e-04	2000	1	MAF < 0.025% in any continental population with >2000 alleles
+IDUA	GN091	BS1	grpmax_faf	gt	2.5e-03	2000	2	Grpmax FAF > 0.0025
+IDUA	GN091	BA1	grpmax_faf	gt	5e-03	2000	2	Grpmax FAF > 0.005
+USH2A	GN005	PM2	af	le	7e-05	0	0	absent or <= 0.007% (AR)
+USH2A	GN005	BS1	grpmax_af	ge	3e-03	2000	2	MAF >= 0.3% (AR); metric unstated, grpmax used
+USH2A	GN005	BS1_supporting	grpmax_af	ge	7e-04	2000	2	MAF >= 0.07% (AR)
+USH2A	GN005	BA1	grpmax_af	ge	5e-03	2000	2	MAF >= 0.5% (AR)
+MECP2	GN036	PM2	ac	le	0	0	0	absent from controls
+MECP2	GN036	BS1	grpmax_af	ge	8.3e-06	2000	1	>= 0.00083% in any sub-population with >= 2000 alleles
+MECP2	GN036	BA1	grpmax_af	ge	8.3e-05	2000	1	>= 0.0083% in any sub-population
+RPE65	GN120	PM2	grpmax_faf	le	2e-04	2000	2	PopMax FAF <= 2e-4
+RPE65	GN120	BS1	grpmax_faf	ge	8e-04	2000	2	PopMax FAF 8e-4 to 8e-3
+RPE65	GN120	BA1	grpmax_faf	ge	8e-03	2000	2	PopMax FAF >= 8e-3

@@ -21,6 +21,7 @@
 
 HARNESS_SENTINEL_OPTIONS <- c("varviz.harness_fetch_failed",
                               "varviz.uniprot_failed",
+                              "varviz.gnomad_failed",
                               "varviz.localpred_failed",
                               "varviz.clinvar_batch_failed")
 

@@ -1,0 +1,4 @@
+gene	p_notation	inh_param	af_cutoff	prevalence_1_in_n	allelic_het	genetic_het	penetrance	label
+BRCA1	p.R1699W	monoallelic	0.0001	2000	0.2	1.0	0.5	Pathogenic
+BRCA1	p.M1775R							Pathogenic
+ATP7B	p.H1069Q	biallelic	0.0001	30000	0.2	1.0	1.0	Pathogenic

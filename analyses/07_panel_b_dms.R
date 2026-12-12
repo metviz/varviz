@@ -117,6 +117,16 @@ if (length(shifted)) {
 joined$dms_dir <- vapply(as.character(joined$study),
                          function(s) dms_direction_for(DMS_POL, s), character(1))
 
+# Missense only. The universe also holds nonsense and synonymous rows (MaveDB scores
+# them), and the engine, which has no rule for either, scores them as if missense.
+# PANEL_ALL_CONSEQUENCES=1 keeps every row (the pre-2026-12-08 behaviour).
+if (!identical(Sys.getenv("PANEL_ALL_CONSEQUENCES"), "1")) {
+  .m <- regmatches(joined$p_notation, regexec("^p\\.([A-Z])[0-9]+([A-Z])$", joined$p_notation))
+  .mis <- vapply(.m, function(x) length(x) == 3L && x[2] != x[3], logical(1))
+  cat(sprintf("[%s] missense only: kept %d of %d rows\n", "panel_b", sum(.mis), length(.mis)))
+  joined <- joined[.mis, , drop = FALSE]
+}
+
 joined <- joined |>
   group_by(study) |>
   mutate(

@@ -17,11 +17,15 @@ grab <- function(start_pat, end_pat) {
 source("analyses/lib/clinvar_blind.R")
 eval(parse(text = grab("^ACMG_TAG_PTS <- c\\(", "^\\)")))
 eval(parse(text = grab("^PP1_PP4_CAP <- ", "^PP1_PP4_CAP <- ")))
-eval(parse(text = grab("^classify_acmg <- function\\(tags_vec\\) \\{", "^\\}")))
+eval(parse(text = grab("^PM1_PP3_CAP <- ", "^PM1_PP3_CAP <- ")))
+eval(parse(text = grab("^classify_acmg <- function\\(tags_vec", "^\\}")))
 # acmg_blind() applies the Pathogenic-boundary cap to its own tag set, so the
 # cap has to come across too. This extraction is by regex rather than by
 # sourcing server.R, so a new dependency is invisible until it is named here.
 eval(parse(text = grab("^cap_am_pathogenic <- function", "^\\}")))
+# vcep_cap() is a no-op here: no gene is passed, and the table is left empty.
+VCEP_MAX <- data.frame(gene = character(0), criterion = character(0), stringsAsFactors = FALSE)
+eval(parse(text = grab("^vcep_cap <- function", "^\\}")))
 eval(parse(text = grab("^acmg_blind <- function\\(tags_vec", "^\\}")))
 
 fails <- 0L
@@ -34,7 +38,8 @@ check <- function(ok, msg) {
 b <- acmg_blind(c("PM1_strong", "PM2", "PP2", "PM5_supporting", "PP3"), "uniprot_domain")
 check(!("PM5_supporting" %in% b$tags), "PM5_supporting is withheld")
 check(identical(b$withheld, "PM5_supporting"), "the withheld criterion is reported back")
-check(b$pts == 7L, "score drops from 8 to 7 when PM5_supporting is withheld")
+# 6 -> 5 since 1.2.8: PM1_strong + PP3 is capped at 4 and PP2 is not scored beside PM1.
+check(b$pts == 5L, "score drops from 6 to 5 when PM5_supporting is withheld")
 
 # 2. PM1 from a non-circular pathway survives the blinding.
 b <- acmg_blind(c("PM1", "PM2", "PP2", "PP3_moderate"), "ccrs")

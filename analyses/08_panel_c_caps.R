@@ -68,6 +68,16 @@ joined <- cls |>
   ) |>
   filter(gnomad_present)
 
+# Missense only. The universe also holds nonsense and synonymous rows (MaveDB scores
+# them), and the engine, which has no rule for either, scores them as if missense.
+# PANEL_ALL_CONSEQUENCES=1 keeps every row (the pre-2026-12-08 behaviour).
+if (!identical(Sys.getenv("PANEL_ALL_CONSEQUENCES"), "1")) {
+  .m <- regmatches(joined$p_notation, regexec("^p\\.([A-Z])[0-9]+([A-Z])$", joined$p_notation))
+  .mis <- vapply(.m, function(x) length(x) == 3L && x[2] != x[3], logical(1))
+  cat(sprintf("[%s] missense only: kept %d of %d rows\n", "panel_c", sum(.mis), length(.mis)))
+  joined <- joined[.mis, , drop = FALSE]
+}
+
 cat(sprintf("[panel_c] gnomAD-present variants with classifications: %d\n", nrow(joined)))
 cat(sprintf("  Singletons in pool: %d (%.1f%%)\n",
             sum(joined$gnomad_singleton, na.rm = TRUE),
@@ -137,6 +147,31 @@ rho_full  <- spearman_rho(caps_full)
 rho_blind <- spearman_rho(caps_blind)
 cat(sprintf("\n[panel_c] Spearman rho (bin rank vs CAPS): Full=%.3f  Blind=%.3f\n",
             rho_full %||% NA, rho_blind %||% NA))
+
+# Per-gene baseline. The pooled baseline assumes one singleton rate for every gene;
+# rates differ by gene (depth, length, ancestry mix), so a tier dominated by one gene
+# inherits that gene's rate. Here each variant's expectation is its own gene's
+# singleton fraction, and the tier's expectation is the mean over its variants.
+# Text table only: the figure and the pooled numbers above are unchanged.
+gene_rate <- tapply(joined$gnomad_singleton, joined$gene, mean, na.rm = TRUE)
+caps_gene_base <- function(class_col_name) {
+  df <- joined[!is.na(joined[[class_col_name]]) & joined[[class_col_name]] %in% bin_order &
+               !is.na(joined$gnomad_singleton), ]
+  if (!nrow(df)) return(NULL)
+  bin <- factor(df[[class_col_name]], levels = bin_order)
+  n <- tapply(df$gnomad_singleton, bin, length); k <- tapply(df$gnomad_singleton, bin, sum)
+  e <- tapply(gene_rate[df$gene], bin, mean)
+  ok <- !is.na(n)
+  ci <- t(mapply(function(k, n) stats::prop.test(k, n, correct = FALSE)$conf.int, k[ok], n[ok]))
+  data.frame(bin = factor(bin_order[ok], levels = bin_order), n = n[ok], p_observed = k[ok] / n[ok],
+             p_expected = e[ok], caps = (k[ok] / n[ok] - e[ok]) / e[ok],
+             ci_lower = (ci[, 1] - e[ok]) / e[ok], ci_upper = (ci[, 2] - e[ok]) / e[ok], row.names = NULL)
+}
+gb_full <- caps_gene_base("varviz_classification_full"); gb_blind <- caps_gene_base("varviz_classification_blind")
+cat("\n--- Panel C CAPS, per-gene baseline (Pass-Full) ---\n");  print(gb_full)
+cat("\n--- Panel C CAPS, per-gene baseline (Pass-Blind) ---\n"); print(gb_blind)
+cat(sprintf("\n[panel_c] Spearman rho, per-gene baseline: Full=%.3f  Blind=%.3f\n",
+            spearman_rho(gb_full) %||% NA, spearman_rho(gb_blind) %||% NA))
 
 # Combined plot: side-by-side dual-pass
 both <- bind_rows(caps_full, caps_blind)

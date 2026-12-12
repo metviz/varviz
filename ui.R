@@ -337,8 +337,8 @@ shinyUI(fluidPage(
                                                   choices = list("0.9" = 0.9, "0.95" = 0.95,
                                                                  "0.99" = 0.99, "0.999" = 0.999),
                                                   selected = 0.95),
-                                      numericInput("popSize_af","Reference population size (alleles):",
-                                                   min = 1, max = 1e8, value = 2*125748)
+                                      numericInput("popSize_af","Reference population size (alleles; gnomAD v4 exomes + genomes):",
+                                                   min = 1, max = 1e8, value = 1614320)
                                     )
                                   ),
                                   # --- AC Filter Panel ---
@@ -351,8 +351,8 @@ shinyUI(fluidPage(
                                                     target = "_blank", "CardioDB Allele Frequency App")),
                                       numericInput("maxPopAF", "Maximum population AF:",
                                                    min = 0, max = 1, value = 0.001, step = 0.0001),
-                                      numericInput("popSize","Reference population size (alleles):",
-                                                   min = 1, max = 1e8, value = 2*125748),
+                                      numericInput("popSize","Reference population size (alleles; gnomAD v4 exomes + genomes):",
+                                                   min = 1, max = 1e8, value = 1614320),
                                       selectInput("CI", "Confidence:",
                                                   choices = list("0.9" = 0.9, "0.95" = 0.95,
                                                                  "0.99" = 0.99, "0.999" = 0.999),
