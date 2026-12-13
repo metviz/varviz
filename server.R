@@ -7022,42 +7022,29 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     if (!.revel_only && !is.na(dann_sc) && dann_sc >= 0.96 && pp3_level(acmg_tags) < 1L) add_pp3("1")
 
     # 5. AlphaMissense.
-    # Default (varviz.am_calibrated = FALSE): the developer threshold of 0.564
-    # awards PP3 at supporting. Bergquist et al. 2025 (Genet Med 27:101402,
-    # ClinGen SVI Working Group) calibrated AlphaMissense by the same local
-    # posterior method as Pejaver 2022 and report that 0.564 does not reach the
-    # supporting level for pathogenicity or benignity: it falls inside their
-    # indeterminate interval of 0.170-0.791. Their calibrated intervals are
-    # supporting 0.792-0.905, moderate 0.906-0.971, +3 0.972-0.989, strong >=0.990.
+    # Bergquist et al. 2025 (Genet Med 27:101402, ClinGen SVI Working Group)
+    # calibrated AlphaMissense by the same local posterior method as Pejaver 2022.
+    # Their intervals are supporting 0.792-0.905, moderate 0.906-0.971,
+    # +3 0.972-0.989, strong >=0.990; the developer threshold of 0.564 falls
+    # inside their indeterminate interval of 0.170-0.791.
     #
-    # Measured over the 54,454-variant benchmark, adopting the calibration moves
-    # 20.26% of Pass-Full calls and almost all of them upward: 8,153 variants
-    # reach PP3_strong. The rise is not the thresholds alone. The uncalibrated
-    # branch below fires only at pp3_level < 1, so AlphaMissense could never do
-    # more than break a tie no other tool had settled; the calibrated ladder
-    # tests against each rung and so can raise a level REVEL already set.
+    # Default (varviz.am_hybrid = TRUE): the calibrated thresholds with a
+    # corroboration requirement.
+    #   - No other tool has given PP3: AlphaMissense awards supporting only, at
+    #     AM_PP3_SUPPORTING (0.792; option varviz.am_pp3_supporting).
+    #   - Another tool has given PP3: the calibrated rungs at moderate and above
+    #     may raise that level. A raise that carries the variant into Pathogenic
+    #     is undone later (varviz.am_cap_pathogenic).
+    # The requirement exists because the calibrated ladder applied alone fires
+    # mostly where AlphaMissense is the only tool with a score, on variants
+    # ClinVar has never reviewed, so its added calls cannot be checked.
     #
-    # varviz.am_no_override restores the old precedence — AlphaMissense speaks
-    # only when no other tool has given PP3 — while keeping the calibrated
-    # thresholds. The difference between the two is the override's contribution,
-    # which is otherwise inseparable from the calibration's.
-    # varviz.am_hybrid keeps only the half of the calibration that pays. Scored
-    # on Pass-Blind against ClinVar labels, which that pass withholds and so can
-    # serve as independent truth, the two halves behave very differently:
-    #
-    #   calibrated thresholds alone   14,740 retagged  ->  +2 true positives
-    #   raising a level another tool set  1,501 retagged  ->  +55 true positives
-    #
-    # The productive case is agreement, but stronger: another tool has already
-    # called the variant damaging and AlphaMissense is more confident than it.
-    # The unproductive case is disagreement, where REVEL gives nothing and
-    # AlphaMissense is confident alone; that fires on 14,740 variants, adds two
-    # verifiable true positives, and accounts for the whole +10.6-point shift in
-    # actionable share among variants ClinVar has never reviewed.
-    #
-    # So the supporting rung keeps the developer threshold and stays last-resort,
-    # exactly as the release behaves, and only the calibrated rungs at moderate
-    # and above may raise a level another tool already set.
+    # Non-default branches, kept for sensitivity runs:
+    #   varviz.am_hybrid = FALSE, varviz.am_calibrated = TRUE: the calibrated
+    #     ladder without corroboration. With varviz.am_no_override = TRUE it
+    #     speaks only when no other tool has given PP3.
+    #   varviz.am_hybrid = FALSE, varviz.am_calibrated = FALSE: the pre-1.2.1
+    #     rule, supporting at the developer threshold of 0.564, last resort only.
     .am_raised_from <- NA_integer_
     if (!.revel_only && !is.na(am_sc)) {
       .am_cal    <- isTRUE(getOption("varviz.am_calibrated", FALSE))
@@ -7493,7 +7480,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       # scores before display rounding, whether conservation was already spent on
       # PM1, and the mutagenesis text that blocks the PS3 proxy. They let a stored
       # table be re-scored under another PP3 setting without re-fetching. The app
-      # does not display them; they are written to the TSV export. They move no call.
+      # does not display them. The seven Raw_* scores repeat displayed scores at
+      # full precision and are left out of the app TSV export; the two flags are
+      # exported. They move no call.
       ACMG_Cons_Used_PM1 = isTRUE(cons_used_for_pm1),
       UniProt_Mutagenesis = uniprot_mutagen,
       Raw_REVEL = revel_sc, Raw_CADD = cadd_sc, Raw_DANN = dann_sc, Raw_AM = am_sc,
@@ -8592,7 +8581,8 @@ shinyServer(function(input, output, session) {
                        "Strength scales with the number of informative meioses: Supporting → Moderate → Strong as more affected relatives are shown to carry the variant and unaffected relatives do not. ",
                        "Set via the Cosegregation dropdown on this card."),
           PP3 = paste0("Convergent in-silico evidence of a deleterious effect, scored against Pejaver 2022 gene-agnostic calibrated thresholds: ",
-                       "REVEL ≥ 0.644 / 0.773 / 0.932 → Supporting / Moderate / Strong; CADD ≥ 28.1 / 35; AlphaMissense ≥ 0.564; DANN ≥ 0.96. ",
+                       "REVEL ≥ 0.644 / 0.773 / 0.932 → Supporting / Moderate / Strong; CADD ≥ 28.1 / 35; DANN ≥ 0.96. ",
+                       "AlphaMissense ≥ 0.792 gives Supporting only when no other predictor has contributed PP3; at ≥ 0.906 / 0.990 it can raise a PP3 level another predictor assigned to Moderate / Strong (Bergquist 2025 calibration). ",
                        "Each predictor contributes calibrated (not raw-score) evidence; see the Gene-specific calibration panel for this gene's own LR+ recalibration."),
           PP4 = paste0("Patient's phenotype or family history is highly specific for a disease with a single genetic etiology (PP4). ",
                        "Applies only when the presentation is characteristic enough that this gene is the expected cause; ",
@@ -9720,7 +9710,10 @@ shinyServer(function(input, output, session) {
       # Export all columns except internal ones
       exclude_cols <- c("dbNSFP_JSON", "SIFT_V", "PP2_HDIV_V", "PP2_HVAR_V", "LRT_V",
                         "FATHMM_V", "PROVEAN_V", "MutTaster_V", "REVEL_V", "MetaSVM_V",
-                        "MetaLR_V", "MetaRNN_V", "CADD_V", "DANN_V", "AM_V")
+                        "MetaLR_V", "MetaRNN_V", "CADD_V", "DANN_V", "AM_V",
+                        # unrounded copies of displayed scores; harness tables keep them
+                        "Raw_REVEL", "Raw_CADD", "Raw_DANN", "Raw_AM",
+                        "Raw_PhyloP_100V", "Raw_PhastCons", "Raw_GERP_RS")
       export_cols <- setdiff(colnames(vtbl), exclude_cols)
 
       # ── Run parameters as a commented header ──────────────────────────────
