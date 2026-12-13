@@ -75,8 +75,8 @@ reaches the bundle and should not be rewritten by a routine copy.
     DEPLOY.md
 
 `DEPLOY.md` excludes itself: it is deploy procedure, plan pricing and instance
-sizing, which belong beside the bundle and not inside it. The bundle is 17 files
-with this in place and 18 without, so the file count in the deploy log is the
+sizing, which belong beside the bundle and not inside it. The bundle is 30 files
+with this in place and 31 without, so the file count in the deploy log is the
 quickest check that the exclusion is still working.
 
 ## Keep www/ small
