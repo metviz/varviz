@@ -32,7 +32,9 @@ that the scoring code builds; no rule, threshold or reference table changed.
   `Raw_PhastCons`, `Raw_GERP_RS`). A displayed score rounded to three places can
   sit on a threshold that the unrounded score does not reach, so the displayed
   columns alone could not reproduce every call. The app does not display the new
-  columns; they are appended to its TSV export and to the headless runner output. `analyses/rescore_arm.R` reads them to
+  columns. Its TSV export carries the two flags but not the seven unrounded
+  scores, which repeat displayed scores; the harness tables and the headless
+  runner output carry all nine. `analyses/rescore_arm.R` reads them to
   re-score a stored run under another PP3 or PM2 setting.
 
 ## [1.2.21] - 2026-12-11
