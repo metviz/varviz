@@ -8,7 +8,7 @@ src <- readLines("server.R", warn = FALSE)
 beg <- grep("^classify_acmg <- function", src)
 end <- beg - 1 + which(src[beg:length(src)] == "}")[1]
 eval(parse(text = paste(src[beg:end], collapse = "\n")))
-eval(parse(text = src[grep("^PP1_PP4_CAP <- ", src)]))   # constant classify_acmg reads
+eval(parse(text = src[grep("^(PP1_PP4|PM1_PP3)_CAP <- ", src)]))   # constant classify_acmg reads
 pb <- grep("^ACMG_TAG_PTS <- c\\($", src); pe <- pb - 1 + which(src[pb:length(src)] == ")")[1]
 eval(parse(text = paste(src[pb:pe], collapse = "\n")))                # points table classify_acmg reads
 

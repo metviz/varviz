@@ -18,8 +18,9 @@ quiet <- function(expr) suppressMessages(expr)
 
 check(is.function(cap_am_pathogenic), "cap_am_pathogenic() is defined in server.R")
 
-# A variant at 8 points whose raise to PP3_strong takes it to 10.
-base <- c("PM1_strong", "PM2", "PP2")
+# A variant at 8 points whose raise to PP3_strong takes it to 10. PM1 is left
+# out: PM1 + PP3 is capped at 4 points, so no raise beside PM1 can add any.
+base <- c("PS1", "PM2", "PP2")
 check(classify_acmg(c(base, "PP3_moderate"))$pts == 8L, "base + PP3_moderate = 8 pts")
 check(classify_acmg(c(base, "PP3_strong"))$pts == 10L, "base + PP3_strong = 10 pts")
 check(identical(classify_acmg(c(base, "PP3_strong"))$classification, "Pathogenic"),
@@ -38,7 +39,7 @@ check(identical(quiet(cap_am_pathogenic(c(low, "PP3_strong"), 1L)), c(low, "PP3_
       "a raise landing below Pathogenic is left alone")
 
 # A variant Pathogenic on its own evidence keeps its call.
-strong <- c("PS1", "PM1_strong", "PM2", "PP2")
+strong <- c("PS1", "PS2", "PM2", "PP2")
 kept <- quiet(cap_am_pathogenic(c(strong, "PP3_strong"), 2L))
 check(identical(classify_acmg(kept)$classification, "Pathogenic"),
       "the cap does not fire when the variant is Pathogenic without the raise")
@@ -84,9 +85,12 @@ check(any(grepl("ACMG_AM_PP3_Precap", src2)), "the pre-cap PP3 tag is carried on
 # rather than calling acmg_blind(), so fixing acmg_blind() alone left every
 # harness run on the old behaviour. Assert each one applies the cap to its own
 # blind tag set; nothing about the function's behaviour reveals this.
+# ps_final_harness.R now calls acmg_blind() itself, which applies the cap; it
+# must hand over the pre-cap tag and the raise marker.
 for (h in c("analyses/ps_final_harness.R", "analyses/05_classify_harness.R")) {
   hs <- readLines(h, warn = FALSE)
-  check(any(grepl("cap_am_pathogenic\\(tags_blind", hs)),
+  check(any(grepl("cap_am_pathogenic\\(tags_blind", hs)) ||
+          any(grepl("acmg_blind\\(tags_full, [^,]+, pre, rf", hs)),
         sprintf("%s applies the cap to its blind tags", basename(h)))
   check(any(grepl("ACMG_AM_PP3_Precap", hs)),
         sprintf("%s reads the pre-cap PP3 tag", basename(h)))

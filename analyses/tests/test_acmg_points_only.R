@@ -5,7 +5,8 @@
 #   * conflicting evidence sums instead of being ordered away
 #     (PS1 + PS2 + BA1 used to return Pathogenic at 0 pts);
 #   * PM2 is Supporting (+1) per ClinGen SVI 2020-09-04; PVS1 + PM2 = 9 = LP;
-#   * PP5 / BP6 do not score (retired by ClinGen SVI 2018).
+#   * BP6 does not score (retired by ClinGen SVI 2018). PP5 is not emitted by
+#     default; under options(varviz.pp5_self = TRUE) it is worth 1 point.
 # Bands (Tavtigian 2020): P >= 10, LP 6-9, VUS 0-5, LB -1..-6, B <= -7;
 # BA1 is stand-alone Benign.
 #
@@ -16,7 +17,7 @@ src <- readLines("server.R")
 beg <- grep("^classify_acmg <- function", src)
 end <- beg + which(src[beg:length(src)] == "}")[1] - 1
 eval(parse(text = src[beg:end]))
-eval(parse(text = src[grep("^PP1_PP4_CAP <- ", src)]))
+eval(parse(text = src[grep("^(PP1_PP4|PM1_PP3)_CAP <- ", src)]))
 pb <- grep("^ACMG_TAG_PTS <- c\\($", src); pe <- pb - 1 + which(src[pb:length(src)] == ")")[1]
 eval(parse(text = paste(src[pb:pe], collapse = "\n")))                # points table classify_acmg reads
 
@@ -43,7 +44,7 @@ check(c("PVS1", "PM2"),               "Likely Pathogenic", 9, "SVI: very strong 
 check(c("PVS1", "PS1"),               "Pathogenic",       12)
 
 cat("retired criteria do not score\n")
-check("PP5",                          "VUS-Low",           0)
+check("PP5",                          "VUS-Low",           1, "only emitted under varviz.pp5_self")
 check("BP6",                          "VUS-Low",           0)
 check(c("PM1", "PP3", "BP6"),         "VUS-Mid",           3, "BP6 no longer -4")
 

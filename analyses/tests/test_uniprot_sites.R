@@ -8,7 +8,7 @@
 src <- readLines("server.R", warn = FALSE)
 
 # ── The API request actually asks for the fields we score on ──────────────
-fields_line <- src[grep("req_url_query\\(fields = \"ft_signal", src)]
+fields_line <- src[grep("uniprot_get_text\\(uniprotID, \"ft_signal", src)]
 stopifnot(
   length(fields_line) == 1,
   grepl("ft_binding", fields_line),
