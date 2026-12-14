@@ -165,13 +165,13 @@ MDS_PM1_THRESHOLD <- -4
 # point scale (Moderate 2, Strong 4) — there is no half-step in ACMG/AMP, so
 # the former "Moderate-plus" (+3) at MDS <= -8 was retired 2026-09-06: its LR+
 # lands between Moderate (4.33) and Strong (18.7) on every benign arm tested
-# (11.2 - 17.4) and is therefore reported as a confident Moderate.
-# MDS <= -12 gives LR+ 39.0 on 33,216 genome-wide ClinVar 2-star missense
-# (18,570 P / 14,646 B) and replicates out of sample (LR+ 32.1 on 1-star-only
-# variants; 28.7 vs the ClinVar-benign arm of Kwon et al. 2026). It does NOT
+# (9.2 - 13.4) and is therefore reported as a confident Moderate.
+# MDS <= -12 gives LR+ 23.9 on 33,216 genome-wide ClinVar 2-star missense
+# (18,570 P / 14,646 B) and replicates out of sample (LR+ 27.2 on 1-star-only
+# variants; 23.0 vs the ClinVar-benign arm of Kwon et al. 2026). It does NOT
 # replicate against common population variants in genes with no disease
 # association, where domain constraint does not imply gene constraint.
-MDS_PM1_STRONG_THRESHOLD  <- -12   # PM1_strong (+4), LR+ ~39
+MDS_PM1_STRONG_THRESHOLD  <- -12   # PM1_strong (+4), LR+ ~24
 
 # AlphaMissense supporting rung. The Bergquist 2025 ClinGen SVI calibration puts
 # the developer threshold of 0.564 inside the indeterminate interval and begins
@@ -6588,8 +6588,8 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         base_hit <- intersect(PM1_TAGS, acmg_tags)
         base_pts <- if (length(base_hit)) pm1_pts(base_hit[1]) else 0L
 
-        # MDS <= -4 is Moderate (+2, LR+ 5.4). With the exploratory tier on,
-        # MDS <= -12 is Strong (+4, LR+ 39.0); everything between stays
+        # MDS <= -4 is Moderate (+2, LR+ 4.9). With the exploratory tier on,
+        # MDS <= -12 is Strong (+4, LR+ 23.9); everything between stays
         # Moderate. OFF by default: options(varviz.mds_tiered = TRUE) enables it.
         mds_tiered <- isTRUE(getOption("varviz.mds_tiered", FALSE))
         mds_pts <- 0L
@@ -6618,7 +6618,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
                           base_pts, mds_pts, new_pts))
 
           mds_tier_txt <- if (mds_tiered && mds_val <= MDS_PM1_STRONG_THRESHOLD)
-                            "strong tier, LR+ 39.0" else "moderate tier, LR+ 5.4"
+                            "strong tier, LR+ 23.9" else "moderate tier, LR+ 4.9"
           base_txt <- if (base_pts > 0L)
                         paste0(pm1_base_label(sub("\\+mds$", "", pm1_pathway_val)), " (+", base_pts, ")")
                       else ""
