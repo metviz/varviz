@@ -17,6 +17,32 @@ window carry the old string in their `varviz_version` header, and map as
 2.2.1 -> 1.1.9, 2.3.0 -> 1.1.10, 2.3.1 -> 1.1.11, 3.0.0 -> 1.1.12,
 3.0.1 -> 1.1.13.
 
+## [1.2.23] - 2026-12-15
+
+**This release can move a call**, in genes whose MANE Select protein and UniProt
+canonical isoform number residues differently.
+
+### Changed — can move calls
+
+- **Position-indexed evidence is read at the canonical residue.** Variants are
+  named on the MANE Select protein. AlphaFold pLDDT, AlphaMissense per-residue
+  scores, UniProt domains and sites, PTM sites, CCRS, repeats and the Pfam
+  alignment behind MDS are indexed on the UniProt canonical isoform. Where the
+  two proteins differ, the engine now maps the MANE position to the canonical
+  position through a residue map (`data/mane_canonical_map.tsv`, built by
+  `analyses/29_mane_canonical_map.py`: global alignment, BLOSUM62, gap open -10,
+  extend -0.5, identical aligned residues only). A residue present only in the
+  MANE protein receives no canonical-layer evidence. A variant whose wild-type
+  residue does not match the MANE protein at that position is left as given.
+  Frequency, ClinVar and transcript-based predictors are unchanged. Genes absent
+  from the map are unchanged.
+- An empty `VARVIZ_MANE_MAP_TSV` switches the map off and reproduces 1.2.22.
+- The map covers 1,590 genes: every gene whose MANE Select protein and UniProt
+  canonical isoform differ in length, and DUOX2. INTS6L, RAB12 and RNASEK are not
+  mapped; see `data/MANE_CANONICAL_MAP.md`, which also gives the source terms
+  (UniProt CC BY 4.0, Ensembl).
+- The deploy bundle gains `data/mane_canonical_map.tsv` (31 files).
+
 ## [1.2.22] - 2026-12-12
 
 **This release cannot move a call.** It adds columns to the per-variant table

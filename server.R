@@ -150,6 +150,27 @@ source("analyses/lib/clinvar_blind.R", local = FALSE)
 PM1_TAGS_ALL <- union(PM1_TAGS_ALL, "PM1_supporting")  # VCEP cap can emit it
 # Loaded once at startup (~50 MB on disk / ~600 MB RAM). NULL if absent, in which
 # case Path 4 is simply skipped.
+# MANE -> UniProt canonical residue map (gene, mane_pos, canon_pos, aa), for genes
+# whose two proteins number residues differently (1.2.23: on by default). An empty
+# VARVIZ_MANE_MAP_TSV switches it off; every position is then used as given.
+MANE_MAP <- local({
+  f <- Sys.getenv("VARVIZ_MANE_MAP_TSV", "data/mane_canonical_map.tsv")
+  if (!nzchar(f)) return(NULL)
+  stopifnot(file.exists(f))
+  m <- read.delim(f, stringsAsFactors = FALSE)
+  stopifnot(all(c("gene", "mane_pos", "canon_pos", "aa") %in% colnames(m)))
+  message("[numbering] MANE->canonical map loaded: ", length(unique(m$gene)), " genes")
+  split(m, m$gene)
+})
+canonical_pos <- function(gene, pos, mut) {
+  m <- MANE_MAP[[as.character(gene)]]
+  if (is.null(m) || is.na(pos)) return(pos)
+  wt <- tryCatch(substr(sub("^p\\.", "", aa3to1(mut)), 1, 1), error = function(e) "")
+  r <- m[m$mane_pos == pos, , drop = FALSE]
+  if (!nrow(r)) return(-1L)                 # MANE-only residue
+  if (!identical(r$aa[1], wt)) return(pos)  # not MANE-numbered: leave as given
+  as.integer(r$canon_pos[1])
+}
 MDS_TABLE <- tryCatch(pssm_table_load("data/pfam_pssm_human.rds"),
                       error = function(e) { message("[MDS] table not loaded: ", e$message); NULL })
 # PM1 fires when the substitution is clearly disfavoured at its aligned column.
@@ -5690,12 +5711,17 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     mut <- as.character(highlight_df$Mutation[i])
     pos <- highlight_df$prot_pos[i]
     if (is.na(pos)) return(NULL)
+    # Position on the UniProt canonical isoform, for the layers numbered on it
+    # (AlphaFold, the AlphaMissense CSV, UniProt features, CCRS, MDS). Equal to
+    # pos unless a MANE map is loaded and covers this gene; -1 where the MANE
+    # residue has no counterpart in the canonical isoform, so nothing matches.
+    cpos <- canonical_pos(highlight_df$gene[1], pos, mut)
     
     # --- pLDDT ---
     plddt_val <- NA_real_
     plddt_cat <- ""
     if (!is.null(af_data) && nrow(af_data) > 0) {
-      idx <- which(af_data$residueNumber == pos)
+      idx <- which(af_data$residueNumber == cpos)
       if (length(idx) > 0) {
         plddt_val <- af_data$confidenceScore[idx[1]]
         plddt_cat <- as.character(af_data$confidenceCategory[idx[1]])
@@ -5706,7 +5732,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     af_mean_path <- NA_real_
     af_path_cat <- ""
     if (!is.null(mean_data) && nrow(mean_data) > 0) {
-      idx <- which(mean_data$Position == pos)
+      idx <- which(mean_data$Position == cpos)
       if (length(idx) > 0) {
         af_mean_path <- round(mean_data$mean_pathogenicity[idx[1]], 3)
         af_path_cat <- as.character(mean_data$category[idx[1]])
@@ -5721,6 +5747,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     if (!is.null(afs_data) && is.data.frame(afs_data) && nrow(afs_data) > 0 &&
         all(c("protein_variant", "am_pathogenicity") %in% colnames(afs_data))) {
       mut_1l <- tryCatch(sub("^p\\.", "", aa3to1(mut)), error = function(e) "")
+      if (cpos != pos) mut_1l <- sub("[0-9]+", cpos, mut_1l)   # canonical-numbered CSV
       if (nchar(mut_1l) > 0) {
         am_idx <- which(afs_data$protein_variant == mut_1l)
         if (length(am_idx) > 0) {
@@ -5974,7 +6001,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         if (!is.null(ft_df) && is.data.frame(ft_df) && nrow(ft_df) > 0 &&
             "start" %in% colnames(ft_df) && "end" %in% colnames(ft_df)) {
           hits <- ft_df[!is.na(ft_df$start) & !is.na(ft_df$end) & 
-                         ft_df$start <= pos & ft_df$end >= pos, , drop = FALSE]
+                         ft_df$start <= cpos & ft_df$end >= cpos, , drop = FALSE]
           if (nrow(hits) > 0 && "description" %in% colnames(hits)) {
             descs <- unique(hits$description[!is.na(hits$description) & nchar(hits$description) > 0])
             if (length(descs) > 0) {
@@ -5988,7 +6015,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     if (nchar(domain) == 0 && !is.null(uniprot_data) && is.data.frame(uniprot_data) && nrow(uniprot_data) > 0) {
       dom_rows <- uniprot_data[uniprot_data$type == "domain" & 
                                  !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                 uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                 uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
       if (nrow(dom_rows) > 0) {
         domain <- paste(unique(dom_rows$description), collapse = "; ")
       }
@@ -6000,7 +6027,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       # Transmembrane helix
       tm_rows <- uniprot_data[uniprot_data$type == "transmem" & 
                                 !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
       if (nrow(tm_rows) > 0) {
         tm_desc <- if ("description" %in% colnames(tm_rows) && any(!is.na(tm_rows$description) & nchar(tm_rows$description) > 0)) {
           paste("TM:", unique(tm_rows$description[!is.na(tm_rows$description) & nchar(tm_rows$description) > 0]))
@@ -6010,7 +6037,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       # Topological domain (extracellular, cytoplasmic, etc.)
       td_rows <- uniprot_data[uniprot_data$type == "topo_dom" & 
                                 !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
       if (nrow(td_rows) > 0) {
         td_desc <- if ("description" %in% colnames(td_rows) && any(!is.na(td_rows$description) & nchar(td_rows$description) > 0)) {
           paste(unique(td_rows$description[!is.na(td_rows$description) & nchar(td_rows$description) > 0]))
@@ -6020,7 +6047,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     }
     
     # --- CCRS (is position in a constrained region?) ---
-    ccrs_info <- lookup_ccrs_at_position(highlight_df$gene[1], pos)
+    ccrs_info <- lookup_ccrs_at_position(highlight_df$gene[1], cpos)
     in_ccrs <- if (ccrs_info$in_ccrs) {
       paste0("Yes (", ccrs_info$percentile, "th)")
     } else if (!is.na(ccrs_info$percentile)) {
@@ -6040,7 +6067,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       ptm_types <- c("mod_res", "lipid", "carbohyd", "crosslnk", "disulfid")
       ptm_rows <- uniprot_data[uniprot_data$type %in% ptm_types &
                                 !is.na(uniprot_data$start) &
-                                uniprot_data$start == pos, , drop = FALSE]
+                                uniprot_data$start == cpos, , drop = FALSE]
       if (nrow(ptm_rows) > 0) {
         if ("description" %in% colnames(ptm_rows)) {
           ptm_info <- paste(unique(na.omit(ptm_rows$description)), collapse = "; ")
@@ -6068,7 +6095,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
           ptm_acmg     <- "PP_PTM"
           ptm_strength <- "Moderate functional site"
         }
-        message("[PTM] Position ", pos, ": ", ptm_info, " | ACMG proxy: ", ptm_acmg)
+        message("[PTM] Position ", cpos, ": ", ptm_info, " | ACMG proxy: ", ptm_acmg)
       }
     }
 
@@ -6085,9 +6112,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     uniprot_site_desc  <- ""
     uniprot_mutagen    <- ""
     if (!is.null(uniprot_data) && is.data.frame(uniprot_data) && nrow(uniprot_data) > 0 &&
-        all(c("type", "start", "end") %in% colnames(uniprot_data)) && !is.na(pos)) {
+        all(c("type", "start", "end") %in% colnames(uniprot_data)) && !is.na(cpos)) {
       at_pos <- !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                pos >= uniprot_data$start & pos <= uniprot_data$end
+                cpos >= uniprot_data$start & cpos <= uniprot_data$end
       desc_of <- function(rows) {
         d <- if ("description" %in% colnames(rows)) rows$description else character(0)
         d <- unique(d[!is.na(d) & nzchar(d)])
@@ -6576,7 +6603,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         mt_aa <- if (length(m) == 4) m[4] else NA_character_
         if (nzchar(mds_entry_name) && !is.na(pos) && !is.na(wt_aa)) {
           mds_val <- tryCatch(
-            pssm_delta(MDS_TABLE, mds_entry_name, pos, wt_aa, mt_aa)$delta,
+            pssm_delta(MDS_TABLE, mds_entry_name, cpos, wt_aa, mt_aa)$delta,
             error = function(e) NA_real_)
         }
 
@@ -7215,7 +7242,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
           "type" %in% colnames(uniprot_data)) {
         rep_rows <- uniprot_data[uniprot_data$type == "repeat" &
                                    !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                   uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                   uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
         in_repeat <- nrow(rep_rows) > 0
       }
       if (in_repeat) acmg_tags <- c(acmg_tags, "BP3")

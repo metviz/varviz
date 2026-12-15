@@ -38,6 +38,7 @@ run_block <- function(features, position, mut = NULL) {
   e <- new.env(parent = globalenv())
   e$uniprot_data <- features
   e$pos          <- position
+  e$cpos         <- position   # the block reads the canonical position; equal to pos for an unmapped gene
   # queried variant, 1-letter; aa3to1 is identity here so the block's own
   # parsing of `mut` is what gets exercised
   e$mut    <- if (is.null(mut)) paste0("A", position, "V") else mut
@@ -94,7 +95,7 @@ for (d in benign_phrasing) {
 # An existing PTM marker must survive alongside a mutagenesis note.
 e <- new.env(parent = globalenv())
 e$uniprot_data <- ft("mutagen", 50, 50, "Loss of activity")
-e$pos <- 50; e$mut <- "S50A"; e$aa3to1 <- function(x) x
+e$pos <- 50; e$cpos <- 50; e$mut <- "S50A"; e$aa3to1 <- function(x) x
 e$ptm_info <- "Phosphoserine"
 e$ptm_acmg <- "PP_PTM"; e$ptm_strength <- "Strong functional site"
 eval(parse(text = block), envir = e)

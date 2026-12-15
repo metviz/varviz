@@ -598,6 +598,7 @@ write_run_manifest <- function(gene_name, dir_out, universe = UNIVERSE_IN) {
     "varviz.pp3_ps3_proxy"     = isTRUE(getOption("varviz.pp3_ps3_proxy", FALSE)),
     "varviz.mds_pm1"           = isTRUE(getOption("varviz.mds_pm1", TRUE)),
     "varviz.mds_tiered"        = isTRUE(getOption("varviz.mds_tiered", FALSE)),
+    "mane_map"                 = Sys.getenv("VARVIZ_MANE_MAP_TSV", "data/mane_canonical_map.tsv"),
     "varviz.pm2_points"        = getOption("varviz.pm2_points", 1L),
     "varviz.ps1_own_record"      = getOption("varviz.ps1_own_record"),
     "varviz.clinvar_established" = getOption("varviz.clinvar_established"),
