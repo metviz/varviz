@@ -8831,9 +8831,12 @@ shinyServer(function(input, output, session) {
           esc(as.character(r$Variant))
         # Own line beneath the variant rather than trailing it, so the protein
         # change reads first and the dbSNP id does not compete with it.
+        # The header id opens LitVar2, which indexes the literature by dbSNP id;
+        # the dbSNP record is linked from the RSID cell of the variant table.
         rsid_link <- if (nchar(as.character(r$RSID)) > 0 && !is.na(r$RSID))
-          paste0('<div><a href="https://www.ncbi.nlm.nih.gov/snp/', esc(r$RSID),
-                 '" target="_blank" style="font-size:16px;font-weight:600;color:#93c5fd;',
+          paste0('<div><a href="https://www.ncbi.nlm.nih.gov/research/litvar2/docsum?variant=litvar@',
+                 esc(r$RSID), '%23%23&query=', esc(r$RSID),
+                 '" target="_blank" rel="noopener" title="Search this rsID in LitVar2" style="font-size:16px;font-weight:600;color:#93c5fd;',
                  'text-decoration:none;">', esc(r$RSID), '</a></div>') else ""
 
         # ── PubMed MeSH variant search link ───────────────────────────────

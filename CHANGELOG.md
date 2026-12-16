@@ -17,6 +17,15 @@ window carry the old string in their `varviz_version` header, and map as
 2.2.1 -> 1.1.9, 2.3.0 -> 1.1.10, 2.3.1 -> 1.1.11, 3.0.0 -> 1.1.12,
 3.0.1 -> 1.1.13.
 
+## [1.2.25] - 2026-12-16
+
+**This release does not move a call.**
+
+### Changed
+
+- The dbSNP id in the variant card header now opens a LitVar2 search for that id.
+  The RSID cell of the variant table still opens the dbSNP record.
+
 ## [1.2.24] - 2026-12-16
 
 **This release does not move a call.** It lets the application score variants that
