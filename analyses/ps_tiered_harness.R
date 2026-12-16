@@ -2,7 +2,7 @@
 #
 # Configuration only; the harness itself is analyses/05_classify_harness.R.
 # Turns on the exploratory MDS Strong tier: PM1_strong (+4) at MDS <= -12
-# (LR+ 39.0 genome-wide, 32.1 on 1-star held-out). Everything from -4 to -12
+# (LR+ 17.0 genome-wide, 26.9 on 1-star held-out). Everything from -4 to -12
 # stays Moderate; the former "Moderate-plus" (+3) tier was retired 2026-09-06.
 #
 # Run from project root: Rscript analyses/ps_tiered_harness.R

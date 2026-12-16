@@ -43,6 +43,13 @@ canonical isoform number residues differently.
   (UniProt CC BY 4.0, Ensembl).
 - The deploy bundle gains `data/mane_canonical_map.tsv` (31 files).
 
+Text corrected after release, **no call moves**: the comments, the help page and the
+PM1 derivation string of the optional Strong tier (off by default) quoted the MDS
+calibration from before positions were read at the canonical residue. They now give
+33,190 two-star ClinVar missense variants and LR+ 17.0 (95% CI 10.8 to 26.7) at
+MDS <= -12, which is below the Strong cut-point. `analyses/REPRODUCIBILITY.md` carries
+the recomputed two-star, one-star-only and pooled ratios.
+
 ## [1.2.22] - 2026-12-12
 
 **This release cannot move a call.** It adds columns to the per-variant table

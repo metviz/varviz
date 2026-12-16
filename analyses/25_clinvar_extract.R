@@ -16,7 +16,8 @@
 # Fidelity: reproduces the committed truth set to ~99.8% at the variant level
 # (63,375 vs 63,932 rows; residual differences are ClinVar dedup / p.-parse edge
 # cases and do not affect the MDS likelihood-ratio tiers). Downstream, 24_* maps
-# these to Pfam and scores 33,216 (18,570 P / 14,646 B) with LR+ 5.4/11.2/39.0.
+# these to Pfam and, read at canonical positions (--map), scores 33,190
+# (18,630 P / 14,560 B) with LR+ 4.9/8.7/17.0 at MDS <= -4/-8/-12.
 suppressMessages(library(data.table))
 
 IN  <- "analyses/tmp/clinvar/variant_summary.txt.gz"

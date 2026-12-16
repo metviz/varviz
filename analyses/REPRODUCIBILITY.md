@@ -30,7 +30,7 @@ Paths are repo-relative. Committed scripts live under `analyses/`;
 | 6 | `21_assess_mds.R` | `varibench_canonical.tsv`, `pfam_pssm_human.rds` | stdout | VariBench AUROC 0.785; DOLPHIN ρ=1.000 |
 | 7 | `22_mds_benchmark.R` | `variant_universe.tsv`, `varviz_classifications_dolphin.tsv`, pssm | `derived/varviz_classifications_mds.tsv` | per-variant MDS/DOLPHIN deltas |
 | 8 | `23_mds_vs_dolphin_mcnemar.py` | `varviz_classifications_mds.tsv`, `ps_nomds/summary.tsv` | stdout | 3,584 vs 375; McNemar χ²=3,121 |
-| 9 | `24_clinvar_mds_lr.R` | `clinvar_missense_2star.tsv`, pssm, MANE maps | stdout + `tmp/clinvar/clinvar_mds.rds` | LR+ 5.4/11.2/39.0 (n=18,570/14,646) |
+| 9 | `24_clinvar_mds_lr.R --map=data/mane_canonical_map.tsv` | `clinvar_missense_2star.tsv`, pssm, MANE maps, residue map | stdout + the `--out` rds | LR+ 4.9/8.7/17.0 at MDS ≤ −4/−8/−12 (n=18,630/14,560) |
 
 Metric computation (`AUROC`, `Sensitivity`, `Specificity`, `MCC`, `VUS_rate`)
 is `lib/metric_suite.R::compute_metric_suite`, applied to each `summary.tsv`
@@ -74,34 +74,38 @@ the MDS constants in `server.R`):
   PS3.
 - **Locus evidence** PP1 + PP4 is capped jointly at 5 points (ClinGen SVI).
 
-## Exploratory: MDS tier LR+ on ClinVar 1-star (2026-09-06, not a manuscript claim)
+## Exploratory: MDS tier LR+ on ClinVar 1-star (recomputed 2026-12-15 on engine 1.2.23)
 
-The 2-star Strong tier rests on 8 benign variants at MDS ≤ −12 (LR+ 39.0, 95% CI
-18.0–84.9, lower bound below the 18.7 Strong cut-point). To test the tiers out of
-sample, `25_clinvar_extract.R --stars=1` writes a separate ≥1-star set and
+Positions are read at the canonical residue (`--map=data/mane_canonical_map.tsv`).
+On the 2-star set the tail at MDS ≤ −12 holds 27 benign variants and gives LR+ 17.0
+(95% CI 10.8–26.7), below the 18.7 Strong cut-point. To test the tiers out of sample,
+`25_clinvar_extract.R --stars=1` writes a separate ≥1-star set and
 `24_clinvar_mds_lr.R --in=<that> --review=single` scores the 1-star-ONLY rows,
 which share no variant with the 2-star calibration set.
 
-| MDS ≤ | 2-star (calibration) | 1-star-only (held-out, n=25,241 P / 36,379 B) | pooled ≥1-star |
+| MDS ≤ | 2-star (calibration, n=18,630 P / 14,560 B) | 1-star-only (held-out, n=25,333 P / 36,255 B) | pooled ≥1-star (n=43,561 P / 50,745 B) |
 |---|---|---|---|
-| −4 | 5.4 [5.1–5.8] | 8.0 [7.6–8.4] | 7.0 [6.7–7.3] |
-| −8 | 11.2 [9.5–13.2] | 14.5 [12.9–16.3] | 13.3 [12.1–14.6] |
-| −10 | 18.6 [13.5–25.7] | 26.3 [20.7–33.4] | 23.5 [19.4–28.4] |
-| −12 | 39.0 [18.0–84.9] | 32.1 [20.6–50.2] | 33.0 [22.5–48.6] |
+| −4 | 4.9 [4.6–5.2] | 7.2 [6.9–7.6] | 6.4 [6.1–6.6] |
+| −6 | 7.3 [6.7–8.0] | 10.9 [10.1–11.6] | 9.5 [9.0–10.0] |
+| −8 | 8.7 [7.6–9.9] | 12.4 [11.3–13.7] | 11.0 [10.2–11.9] |
+| −10 | 15.6 [12.2–20.0] | 23.4 [19.4–28.3] | 20.5 [17.6–23.8] |
+| −12 | 17.0 [10.8–26.7] | 26.9 [19.3–37.5] | 22.9 [17.5–30.0] |
 
-Strong replicates out of sample (28 benign in the ≤ −12 tail, lower bound 20.6 >
-18.7), and ≤ −10 also clears Strong. ≤ −8 stays between Moderate and Strong on
+No threshold reaches Strong on the 2-star set. On the held-out 1-star-only rows
+≤ −10 and ≤ −12 do (52 benign in the ≤ −12 tail, lower bounds 19.4 and 19.3 > 18.7),
+and the pooled lower bounds fall just under the cut-point. ≤ −8 stays Moderate on
 every set. Both sets are ClinVar, so this is not an orthogonal truth source and
-does not calibrate PM1 pathway + MDS jointly; the submission configuration
+does not calibrate PM1 pathway + MDS jointly; the released configuration
 remains Moderate-only. Outputs: `analyses/tmp/clinvar/clinvar_missense_1star.tsv`,
-`clinvar_mds_1star_only.rds`, `clinvar_mds_1star_pooled.rds`,
-`lr_1star_exploratory.log` (gitignored, regenerable in ~5 min).
+`clinvar_mds_{2star,1star_only,1star_pooled}_keyed_canon.rds`, and
+`analyses/tmp/mds_v1223/lr_{2star,1star_only,1star_pooled}.log` (gitignored,
+regenerable in ~5 min).
 
 ## Manuscript number → source
 
 | Number | From |
 |---|---|
-| LR+ 5.4 / 11.2 / 39.0 at MDS ≤ −4 / −8 / −12 (n=18,570 P / 14,646 B) | `24_clinvar_mds_lr.R` |
+| LR+ 4.9 / 8.7 / 17.0 at MDS ≤ −4 / −8 / −12 (n=18,630 P / 14,560 B), read at canonical positions | `24_clinvar_mds_lr.R --map=data/mane_canonical_map.tsv` |
 | Pass-Blind AUROC 0.938 → 0.959 → 0.960; spec 0.567, sens 1.000, MCC 0.747 | `ps_{nomds_v2,final,tiered}/summary.tsv` × `lib/metric_suite.R` on VariBench (n=1,108). **Pre-2.0.0 values; regenerate.** |
 | MDS resolves 3,584 vs DOLPHIN 375; McNemar χ²=3,121, p<10⁻³⁰⁰ | `23_mds_vs_dolphin_mcnemar.py` |
 | LR-tiering adds +130 → 3,714 total | `ps_tiered` vs `ps_nomds_v2`. **Exploratory only since 2.0.0; not a manuscript claim.** |
