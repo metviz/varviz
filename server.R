@@ -474,11 +474,16 @@ parse_protein_sub <- function(v) {
 # Returns the mismatching variants, or NULL when every one agrees with the
 # canonical sequence. A variant whose reference letter cannot be parsed is left
 # alone: this check is about disagreement, not about re-validating notation.
-check_reference_residues <- function(muts, seq) {
+# A variant numbered on the MANE Select protein is not a mismatch either: when
+# the map carries the stated residue at that MANE position, canonical_pos()
+# moves it to the canonical residue before any track is read.
+check_reference_residues <- function(muts, seq, gene = NULL) {
   if (is.null(seq) || !nzchar(seq)) return(NULL)
+  mane <- if (is.null(gene)) NULL else MANE_MAP[[as.character(gene)]]
   rows <- lapply(muts, function(v) {
     pr <- parse_protein_sub(v)
     if (is.na(pr$ref) || is.na(pr$pos)) return(NULL)
+    if (!is.null(mane) && any(mane$mane_pos == pr$pos & mane$aa == pr$ref)) return(NULL)
     obs <- if (pr$pos >= 1 && pr$pos <= nchar(seq)) substr(seq, pr$pos, pr$pos) else NA_character_
     if (!is.na(obs) && obs == pr$ref) return(NULL)
     data.frame(variant = as.character(v), pos = pr$pos, stated = pr$ref,
@@ -7789,7 +7794,7 @@ shinyServer(function(input, output, session) {
       pf <- pfam_data()
       if (!is.null(pf) && !is.null(pf$sequence)) pf$sequence$value else NULL
     }, error = function(e) NULL)
-    mm <- check_reference_residues(raw, seq)
+    mm <- check_reference_residues(raw, seq, isolate(input$gene_name))
     if (!is.null(mm)) raw <- raw[!raw %in% mm$variant]
     raw <- raw[is.na(non_missense_class(raw))]   # reported by the Go observer
     as.data.frame(raw, stringsAsFactors = FALSE) |>
@@ -7929,8 +7934,9 @@ shinyServer(function(input, output, session) {
   # which are canonical). ClinVar and dbNSFP number on the MANE/RefSeq transcript.
   # When gene_data flags numbering_ok == FALSE those two disagree, so a position
   # a user copies from ClinVar can land on a different residue than the plot and
-  # the site/domain evidence. Warn; do NOT remap (no canonical<->MANE map exists
-  # for the AlphaFold files). Columns come from the MANE join in VarViz.RData;
+  # the site/domain evidence. For a gene in MANE_MAP the engine moves a
+  # MANE-numbered variant to the canonical residue, and the banner says so; for
+  # any other flagged gene it warns. Columns come from the MANE join in VarViz.RData;
   # if an older RData without them is loaded the banner silently no-ops.
   output$numbering_warning <- renderUI({
     ga <- tryCatch(gene_attrib(), error = function(e) NULL)
@@ -7979,6 +7985,14 @@ shinyServer(function(input, output, session) {
              " aa) and the MANE protein (", mane_len, " aa) differ in length by ",
              abs(delta), " residue", if (abs(delta) != 1) "s" else "", ".")
     } else "The UniProt canonical and MANE sequences differ."
+
+    if (!is.null(MANE_MAP[[isolate(as.character(input$gene_name))]])) return(box(paste0(
+      '<b>This gene has two residue numberings.</b> ', detail,
+      ' Enter variants on the MANE Select protein',
+      if (nzchar(refseq)) paste0(" (", refseq, ")") else "", ', as ClinVar does. ',
+      'VarViz moves each one to the matching canonical residue before it reads ',
+      'AlphaMissense, domains and sites, CCRS and MDS. The plot axis shows canonical ',
+      'numbering, so a variant can sit at a different position there.')))
 
     box(paste0(
       '<b>&#9888;&#65039; Residue numbering may not align for this gene.</b> ', detail,
@@ -8194,7 +8208,8 @@ shinyServer(function(input, output, session) {
       # The raw list, not variants(): that reactive has already dropped the
       # mismatches, so checking it finds nothing and the gate never fires.
       check_reference_residues(split_variant_input(input$variants)$ok,
-                               if (!is.null(pf) && !is.null(pf$sequence)) pf$sequence$value else NULL)
+                               if (!is.null(pf) && !is.null(pf$sequence)) pf$sequence$value else NULL,
+                               isolate(input$gene_name))
     }, error = function(e) { message("[RefCheck] skipped: ", e$message); NULL })
 
     if (!is.null(mismatches)) {
@@ -8206,8 +8221,7 @@ shinyServer(function(input, output, session) {
         "</strong>, not <strong>", htmltools::htmlEscape(mismatches$stated), "</strong></li>",
         collapse = "")
       cause_txt <- paste0(
-        'Usually the position is numbered on another isoform or on the MANE transcript ',
-        'rather than the canonical one.')
+        'Usually the position is numbered on another isoform or transcript.')
 
       if (n_ok == 0) {
         # Nothing survives, so there is no run to report on.
@@ -8219,9 +8233,9 @@ shinyServer(function(input, output, session) {
           ),
           HTML(paste0(
             '<div style="font-size:14px; line-height:1.7; color:#374151;">',
-            '<p style="margin:0 0 10px;">VarViz numbers on the UniProt canonical sequence for ',
-            '<strong>', htmltools::htmlEscape(gene_lbl), '</strong>. These variants name a different ',
-            'residue than that sequence carries:</p>',
+            '<p style="margin:0 0 10px;">These variants name a residue that neither the MANE Select ',
+            'protein nor the UniProt canonical sequence of <strong>', htmltools::htmlEscape(gene_lbl),
+            '</strong> carries at that position:</p>',
             '<ul style="margin:0 0 10px; padding-left:20px; color:#1e3a5f;">', rows_html, '</ul>',
             '<p style="margin:0; color:#6b7280; font-size:13px;">', cause_txt, ' Nothing was scored: ',
             'every track is read at the position alone, so classifying these would describe the ',

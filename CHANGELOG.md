@@ -17,6 +17,31 @@ window carry the old string in their `varviz_version` header, and map as
 2.2.1 -> 1.1.9, 2.3.0 -> 1.1.10, 2.3.1 -> 1.1.11, 3.0.0 -> 1.1.12,
 3.0.1 -> 1.1.13.
 
+## [1.2.24] - 2026-12-16
+
+**This release does not move a call.** It lets the application score variants that
+1.2.23 refused.
+
+### Fixed
+
+- **MANE-numbered variants were refused in mapped genes.** The reference-residue
+  check compared the stated wild-type residue with the UniProt canonical sequence at
+  the stated position and did not consult the residue map. In a gene whose two
+  proteins number residues differently, a variant named on the MANE Select protein
+  was reported as a mismatch and not scored (for example PITX2 p.Ala145Pro, which is
+  canonical residue 138). The check now admits a variant when the map carries the
+  stated residue at that MANE position. A residue that neither protein carries is
+  still refused. The browser and `analyses/run_single_variant.R` are affected; the
+  batch harness never used this check, so its results are unchanged.
+
+### Changed
+
+- The mismatch dialog no longer says that variants are numbered on the canonical
+  sequence.
+- For a mapped gene, the numbering banner now says that variants are entered on the
+  MANE Select protein and moved to the canonical residue. Genes flagged but not
+  mapped keep the earlier caution.
+
 ## [1.2.23] - 2026-12-15
 
 **This release can move a call**, in genes whose MANE Select protein and UniProt
