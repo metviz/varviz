@@ -156,6 +156,15 @@ if (!is.null(mm)) {
   cat("\n")
 }
 
+nm <- non_missense_class(p$variants)
+syn <- !is.na(nm)
+if (any(syn)) {
+  cat(sprintf("SKIPPED %s — %s, not scored\n", p$variants[syn], nm[syn]), sep = "")
+  p$variants <- p$variants[!syn]
+  if (!length(p$variants)) stop("no variants left: all input was synonymous or nonsense")
+  cat("\n")
+}
+
 hl <- data.frame(Mutation = p$variants,
                  prot_pos = sapply(p$variants, extract_protein_position),
                  gene = p$gene, stringsAsFactors = FALSE)
@@ -259,9 +268,12 @@ if (nzchar(p$out)) {
   # p.Gly509Arg read VUS-High 4 here against Likely Pathogenic 6 live.
   .pre <- if ("ACMG_AM_PP3_Precap" %in% names(vtbl)) as.character(vtbl$ACMG_AM_PP3_Precap) else rep("", nrow(vtbl))
   .rf  <- if ("ACMG_AM_Raised_From" %in% names(vtbl)) as.character(vtbl$ACMG_AM_Raised_From) else rep("", nrow(vtbl))
+  # Bound outside Map(): its lambda has its own `p` (the pre-cap tag). The gene
+  # is what lets acmg_blind() apply the VCEP maximum-strength cap to this pass.
+  .gene_for_blind <- p$gene
   .full  <- lapply(.tags, function(t) tryCatch(classify_acmg(t), error = function(e) NULL))
   .blind <- Map(function(t, w, p, r) tryCatch(
-                  acmg_blind(t, w, p, if (nzchar(r)) as.integer(r) else NA_integer_),
+                  acmg_blind(t, w, p, if (nzchar(r)) as.integer(r) else NA_integer_, .gene_for_blind),
                   error = function(e) NULL), .tags, .pw, .pre, .rf)
   pick <- function(l, f, default) vapply(l, function(x) if (is.null(x)) default else f(x), default)
   vtbl$Final_ACMG_Tags      <- vapply(.tags, paste, character(1), collapse = ", ")

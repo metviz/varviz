@@ -1,3 +1,96 @@
+# server.R — VarViz app engine. Ported 2026-12-02 from server_20261128_freq.R, the
+# benchmark-validated chain server_20261111 -> ... -> server_20261128_freq (see the
+# copy headers below). Changes vs the
+# 2026-10-23 release (backup: backup/server.R.bak-20261202-pre-port):
+#  * PP2 missense-constraint gate (mis_z > 3.09, GeVIR < 10 fallback), PM1/PP2 gate,
+#    AlphaMissense Pathogenic-boundary cap, PM1 + PP3 <= Strong, ClinGen VCEP max strength.
+#  * PS1/PM5 self-match fix: the variant's own ClinVar record no longer scores PS1/PM5.
+#  * Frequency fix + ClinGen frequency exception list, ON by default in the app.
+#  * Opt-in (OFF): PP5, true PS1, REVEL-only PP3, curated VCEP rules, TP53 PM1/PM5 scope,
+#    CADD Pejaver cutoffs, recessive BS1 at af_cutoff.
+# Rule tables default to data/vcep/ and data/cancerhotspots_20261128/ (relative to the app
+# directory); each VARVIZ_*_TSV environment variable overrides its default.
+# 1.2.10: the variant's own ClinVar record. Any starred P/LP own record adds PS1
+# (Pathogenic) / PS1_moderate (LP) to Pass-Full; >= 2 stars (P/LP/B/LB, no conflict)
+# is also reported as the established Pass-Full call. Pass-Blind never uses it.
+# Off in the benchmark harnesses, which score computed evidence.
+# 1.2.15: the VCEP PM1/PM5 scope rules (data/vcep/scope_rules_20261128.tsv: TP53, GCK)
+# are ON when unset.
+for (.o in c("varviz.freq_fix", "varviz.freq_exceptions", "varviz.clinvar_established", "varviz.ps1_own_record", "varviz.vcep_scope"))
+  if (is.null(getOption(.o))) do.call(options, setNames(list(TRUE), .o))
+rm(.o)
+# Three reference tables come from third parties and are not distributed with VarViz:
+# gnomAD missense constraint (PP2 gate), Grantham distances and cancerhotspots.org TP53
+# counts (expert-panel PM5 and PM1 rules). Stop at start-up when one is absent: without
+# them PP2, PM5 and TP53 PM1 would be scored differently and nothing would say so.
+local({
+  need <- Sys.getenv("VARVIZ_MISZ_TSV", "data/vcep/gnomad_v4_misz.tsv")
+  sr <- Sys.getenv("VARVIZ_SCOPE_RULES_TSV", "data/vcep/scope_rules_20261128.tsv")
+  if (isTRUE(getOption("varviz.vcep_scope")) && file.exists(sr)) {
+    v <- read.delim(sr, stringsAsFactors = FALSE)$value
+    need <- c(need, file.path(dirname(sr), unique(v[grepl("\\.tsv$", v)])))
+  }
+  miss <- need[!file.exists(need)]
+  if (length(miss)) stop("VarViz reference table(s) not found: ", paste(miss, collapse = ", "),
+                         ". They are not distributed with the code. Run: python3 analyses/fetch_third_party_tables.py",
+                         call. = FALSE)
+})
+#
+# server_20261128_freq.R — copy of server_20261117_curated.R plus two opt-in
+# frequency flags (both default FALSE, so the default run equals the curated copy):
+#  * options(varviz.freq_fix = TRUE):
+#    - gnomAD exome AND genome are read; PM2 and VCEP `af` rules use the pooled
+#      exome+genome AF (AC sum / AN sum) when both cover the site, else the one that does,
+#      BA1/BS1 use the joint (exome+genome) grpmax FAF95 over continental groups
+#      afr/amr/eas/nfe/sas with AN >= 2000 and AC >= 2 (founder groups ignored);
+#      falls back to max AF when no group qualifies.
+#    - biallelic genes: PM2 below the gene's af_cutoff (was a fixed 1 %); BS1 stays
+#      at 5 % unless options(varviz.freq_bs1_cutoff = TRUE), which puts BS1 at
+#      af_cutoff too. Monoallelic thresholds unchanged. PM2 never fires with BA1/BS1.
+#    - genes in VARVIZ_FREQ_RULES_TSV (data/vcep/freq_rules_20261210.tsv)
+#      use their VCEP PM2/BS1/BS1_supporting/BA1 rules instead (all rows of a
+#      criterion must hold).
+#  * options(varviz.freq_exceptions = TRUE): variants in VARVIZ_FREQ_EXCEPTIONS_TSV
+#    (freq_exceptions/frequency_exceptions_merged.tsv: ClinGen SVI BA1 exception
+#    list + VCEP exceptions) have the criteria in its `blocks` column (BA1/BS1/BS2)
+#    suppressed. Matched on gene + protein change, else gene + c. change.
+#  * options(varviz.vcep_scope = TRUE): per-gene VCEP PM1 residue list and PM5
+#    reference rules from VARVIZ_SCOPE_RULES_TSV (cspec_20261112/scope_rules_20261128.tsv;
+#    TP53 only; PM1 also from cancerhotspots.org counts). PM5_strong (4 pts) added; stripped by BA1/BS1 and in the blind pass.
+#  * options(varviz.cadd_pejaver = TRUE): CADD PP3 in the default cascade at
+#    Pejaver 2022 cutoffs (Supporting >= 25.3, Moderate >= 28.1) instead of 28.1 / 35.
+#
+# server_20261117_curated.R — copy of server_20261117_flags.R plus:
+#  * options(varviz.curated_vcep = TRUE): gene-specific ClinGen VCEP missense
+#    rules from VARVIZ_CURATED_RULES_TSV (cspec_20261112/curated_rules_20261117.tsv):
+#    not_applicable_missense drops PM1/PP2/PP3/BP4; pm1_residues restricts PM1 to
+#    listed residues at the listed strength; revel_min/revel_max set PP3/BP4 from
+#    the gene's REVEL cutoffs. Rows typed "other" are not applied. Applied before
+#    the VCEP max-strength cap, never adds pathogenic evidence once BA1/BS1 fired.
+#  * PP3_moderate_plus added to the BA1/BS1 strip lists (latent; 3-pt rung is off).
+#
+# server_20261117_flags.R — copy of server_20261116_ps1self.R plus two opt-in
+# flags (both default FALSE, so the default run equals server_20261116_ps1self.R):
+#  * options(varviz.ps1_nucleotide = TRUE): true PS1. Needs the variant's
+#    c. change (highlight_df$hgvs_c, "NM_x.y:c.123A>G"). PS1 fires when ClinVar
+#    has the same amino-acid change from a DIFFERENT c. change on the same
+#    transcript accession (version ignored): Pathogenic -> PS1, LP -> PS1_moderate.
+#    ClinVar entries on another transcript cannot be compared and are ignored.
+#    PM5 is not added when PS1 fires.
+#  * options(varviz.pp3_revel_only = TRUE): PP3/BP4 from REVEL alone at the
+#    Pejaver 2022 (AJHG 109:2163, PMID 36413997, Table 2) thresholds, CADD only
+#    when REVEL is missing; graded BP4 (BP4_moderate -2, BP4_strong -4).
+#    No meta-predictor, DANN, AlphaMissense or conservation PP3.
+#
+# server_20261116_ps1self.R — copy of server_20261112_vcep.R with one change:
+# a variant's OWN ClinVar entry no longer scores PS1 or PM5 (self-match fix).
+#  * PS1 needs a different nucleotide change giving the same amino acid; the
+#    engine has only the protein change, so an exact-AA match cannot be told
+#    apart from the variant itself and PS1 is not awarded from it.
+#  * PM5 now comes only from a DIFFERENT missense at the same codon, and is
+#    evaluated even when the variant itself is in ClinVar.
+#  * options(varviz.pp5_self = TRUE) scores the own entry as PP5 (1 pt,
+#    retired criterion; for tool-comparison runs only). Default FALSE.
 suppressMessages(library(dplyr))
 suppressMessages(library(stringr))
 suppressMessages(library(shiny))
@@ -9,7 +102,19 @@ suppressMessages(library(cowplot))
 suppressMessages(library(ggplot2))
 suppressMessages(library(plotly))
 suppressMessages(library(httr))
-suppressMessages(library(httr2))
+# UniProt entry JSON as text. Retries connection failures and the transient
+# statuses 429/503 (five tries, exponential backoff capped at 60 s); any other
+# HTTP error stops at once. Connection-level retry is load-bearing: those are
+# the failures these fetches actually hit.
+uniprot_get_text <- function(uniprotID, fields = NULL) {
+  resp <- httr::RETRY("GET", paste0("https://rest.uniprot.org/uniprotkb/", uniprotID, ".json"),
+                      query = if (!is.null(fields)) list(fields = fields),
+                      httr::timeout(180), times = 5, pause_base = 5, pause_cap = 60,
+                      terminate_on = setdiff(400:599, c(429L, 503L)), quiet = TRUE)
+  if (httr::http_error(resp))
+    stop("Error: ", httr::status_code(resp), " ", httr::http_status(resp)$reason)
+  httr::content(resp, as = "text", encoding = "UTF-8")
+}
 suppressMessages(library(wordcloud))
 # trackViewer/GenomicRanges/IRanges no longer needed — lollipops drawn natively in ggplot
 theme_set(theme_cowplot(font_size=12))
@@ -42,8 +147,30 @@ source("analyses/lib/pssm_lookup.R", local = FALSE)
 # vector can be scored a second time without them. Written for the dual-pass
 # benchmark; the application now reports both passes per variant.
 source("analyses/lib/clinvar_blind.R", local = FALSE)
+PM1_TAGS_ALL <- union(PM1_TAGS_ALL, "PM1_supporting")  # VCEP cap can emit it
 # Loaded once at startup (~50 MB on disk / ~600 MB RAM). NULL if absent, in which
 # case Path 4 is simply skipped.
+# MANE -> UniProt canonical residue map (gene, mane_pos, canon_pos, aa), for genes
+# whose two proteins number residues differently (1.2.23: on by default). An empty
+# VARVIZ_MANE_MAP_TSV switches it off; every position is then used as given.
+MANE_MAP <- local({
+  f <- Sys.getenv("VARVIZ_MANE_MAP_TSV", "data/mane_canonical_map.tsv")
+  if (!nzchar(f)) return(NULL)
+  stopifnot(file.exists(f))
+  m <- read.delim(f, stringsAsFactors = FALSE)
+  stopifnot(all(c("gene", "mane_pos", "canon_pos", "aa") %in% colnames(m)))
+  message("[numbering] MANE->canonical map loaded: ", length(unique(m$gene)), " genes")
+  split(m, m$gene)
+})
+canonical_pos <- function(gene, pos, mut) {
+  m <- MANE_MAP[[as.character(gene)]]
+  if (is.null(m) || is.na(pos)) return(pos)
+  wt <- tryCatch(substr(sub("^p\\.", "", aa3to1(mut)), 1, 1), error = function(e) "")
+  r <- m[m$mane_pos == pos, , drop = FALSE]
+  if (!nrow(r)) return(-1L)                 # MANE-only residue
+  if (!identical(r$aa[1], wt)) return(pos)  # not MANE-numbered: leave as given
+  as.integer(r$canon_pos[1])
+}
 MDS_TABLE <- tryCatch(pssm_table_load("data/pfam_pssm_human.rds"),
                       error = function(e) { message("[MDS] table not loaded: ", e$message); NULL })
 # PM1 fires when the substitution is clearly disfavoured at its aligned column.
@@ -59,13 +186,13 @@ MDS_PM1_THRESHOLD <- -4
 # point scale (Moderate 2, Strong 4) — there is no half-step in ACMG/AMP, so
 # the former "Moderate-plus" (+3) at MDS <= -8 was retired 2026-09-06: its LR+
 # lands between Moderate (4.33) and Strong (18.7) on every benign arm tested
-# (11.2 - 17.4) and is therefore reported as a confident Moderate.
-# MDS <= -12 gives LR+ 39.0 on 33,216 genome-wide ClinVar 2-star missense
-# (18,570 P / 14,646 B) and replicates out of sample (LR+ 32.1 on 1-star-only
-# variants; 28.7 vs the ClinVar-benign arm of Kwon et al. 2026). It does NOT
+# (9.2 - 13.4) and is therefore reported as a confident Moderate.
+# MDS <= -12 gives LR+ 23.9 on 33,216 genome-wide ClinVar 2-star missense
+# (18,570 P / 14,646 B) and replicates out of sample (LR+ 27.2 on 1-star-only
+# variants; 23.0 vs the ClinVar-benign arm of Kwon et al. 2026). It does NOT
 # replicate against common population variants in genes with no disease
 # association, where domain constraint does not imply gene constraint.
-MDS_PM1_STRONG_THRESHOLD  <- -12   # PM1_strong (+4), LR+ ~39
+MDS_PM1_STRONG_THRESHOLD  <- -12   # PM1_strong (+4), LR+ ~24
 
 # AlphaMissense supporting rung. The Bergquist 2025 ClinGen SVI calibration puts
 # the developer threshold of 0.564 inside the indeterminate interval and begins
@@ -362,6 +489,22 @@ check_reference_residues <- function(muts, seq) {
   if (is.null(rows) || !nrow(rows)) NULL else rows
 }
 
+# Only missense input is scored. Synonymous (p.Pro72Pro, p.P72=) is assessed on
+# splicing and nonsense (p.Arg5Ter, p.R5*, p.R5X) on PVS1, neither of which this
+# tool models; scoring them gave missense criteria (PM1, PM5, PP2) to variants
+# they do not apply to. Returns "synonymous", "nonsense" or NA (missense) per
+# variant. Callers skip the non-NA ones and say so.
+non_missense_class <- function(muts) {
+  vapply(muts, function(v) {
+    v <- as.character(v)
+    if (grepl("^(p\\.)?[A-Za-z]{1,3}[0-9]+=$", v)) return("synonymous")
+    pr <- parse_protein_sub(v)
+    if (is.na(pr$ref) || is.na(pr$alt)) return(NA_character_)
+    if (pr$alt %in% c("*", "X")) return("nonsense")
+    if (pr$ref == pr$alt) "synonymous" else NA_character_
+  }, character(1), USE.NAMES = FALSE)
+}
+
 # VarViz is protein-level: every coordinate (AlphaFold, AlphaMissense, UniProt
 # features, Pfam) is on the UniProt canonical isoform. Coding or genomic HGVS
 # must be REFUSED rather than coerced. The "p." prefix was previously prepended
@@ -395,24 +538,11 @@ extract_pfam <- function(uniprotID) {
     # architecture, so a failure here yields pfam_data = NULL, which in turn
     # strips the domain PM1 pathway, leaves mds_entry_name unresolved (so MDS
     # cannot score) and crashes pfamplot() on `-prot_len`. It previously ran on
-    # httr2's default timeout while the lighter gene-info call below allowed 30s;
+    # the default timeout while the lighter gene-info call below allowed 30s;
     # rest.uniprot.org routinely takes ~9s for a full feature payload, so give it
     # the same headroom and retry the transient failures.
-    resp <- request("https://rest.uniprot.org/uniprotkb/") %>%
-      req_url_path_append(paste0(uniprotID, ".json")) %>%
-      req_url_query(fields = "accession,id,protein_name,gene_primary,ft_repeat,ft_region,ft_domain,ft_compbias,ft_coiled,ft_motif,ft_zn_fing,ft_transmem,ft_topo_dom,ft_intramem,length,sequence") %>%
-      req_timeout(180) %>%
-      req_retry(max_tries = 5, retry_on_failure = TRUE,
-                backoff = function(i) min(60, 5 * 2^(i - 1))) %>%
-      req_error(body = function(resp) {
-        paste("Error:", resp_status(resp), resp_status_desc(resp))
-      }) %>%
-      req_perform()
-
     # Parse Uniprot JSON response
-    pfam_data <- resp %>%
-      resp_body_string() %>%
-      fromJSON()
+    pfam_data <- fromJSON(uniprot_get_text(uniprotID, "accession,id,protein_name,gene_primary,ft_repeat,ft_region,ft_domain,ft_compbias,ft_coiled,ft_motif,ft_zn_fing,ft_transmem,ft_topo_dom,ft_intramem,length,sequence"))
     # Define pfam domain color palette
     color_palette <- c("#2dcf00", "#ff5353", "#5b5bff", "#ebd61d", "#ba21e0",
                        "#ff9c42", "#ff7dff", "#b9264f", "#baba21", "#c48484",
@@ -490,19 +620,7 @@ extract_gene_info_uniprot <- function(uniprotID, gene_name) {
       paste(readLines(ov, warn = FALSE), collapse = "")
     } else {
       message("[GeneInfo] Fetching UniProt data for: ", uniprotID)
-      # retry_on_failure = TRUE is load-bearing: without it req_retry() only
-      # retries transient HTTP *statuses*, never the connection-level
-      # "Failed to perform HTTP request" that these fetches actually hit.
-      request("https://rest.uniprot.org/uniprotkb/") %>%
-        req_url_path_append(paste0(uniprotID, ".json")) %>%
-        req_timeout(180) %>%
-        req_retry(max_tries = 5, retry_on_failure = TRUE,
-                  backoff = function(i) min(60, 5 * 2^(i - 1))) %>%
-        req_error(body = function(resp) {
-          paste("Error:", resp_status(resp), resp_status_desc(resp))
-        }) %>%
-        req_perform() %>%
-        resp_body_string()
+      uniprot_get_text(uniprotID)
     }
     jdata <- fromJSON(raw_json, simplifyVector = FALSE)
     
@@ -1056,11 +1174,24 @@ plot_afmps <- function(mean_data, highlight = data.frame(), prot_length = NULL) 
 
  #Extract Clinvar data
  # --- ClinVar data via NCBI E-utilities API ----#
+ # A record is missense only when its title carries a protein substitution to a
+ # different residue, e.g. "(p.Val491Ile)". The typing below defaults to missense,
+ # so intronic and other records with no protein change (c.2398+7G>C) were counted
+ # as missense in the hotspot window and its benign-ratio check. Applied on every
+ # return path because primed and cached tables hold the old label.
+ clinvar_fix_type <- function(d) {
+   if (!is.data.frame(d) || !nrow(d) || !all(c("name", "type") %in% names(d))) return(d)
+   m <- regmatches(d$name, regexec("\\(p\\.([A-Z][a-z]{2})[0-9]+([A-Z][a-z]{2})\\)", d$name))
+   sub_ok <- vapply(m, function(x) length(x) == 3 && x[2] != x[3] && x[3] != "Ter", logical(1))
+   d$type[d$type %in% "missense_variant" & !sub_ok] <- "lof_variant"   # "lof_variant" = every non-missense
+   d
+ }
+
  extract_clinvar <- function(gene_name, clinsig = c("path", "benign")){
    clinsig <- match.arg(clinsig)
    ck <- paste0(gene_name, ":", clinsig)
    cached <- cache_get("clinvar", ck)
-   if (!is.null(cached)) { message("[ClinVar] Cache hit for: ", ck); return(cached) }
+   if (!is.null(cached)) { message("[ClinVar] Cache hit for: ", ck); return(clinvar_fix_type(cached)) }
 
    # A primed copy stands in for the API. eutils truncates under concurrent load
    # rather than erroring: a gene comes back with a fraction of its records and
@@ -1073,6 +1204,7 @@ plot_afmps <- function(mean_data, highlight = data.frame(), prot_length = NULL) 
    if (file.exists(ov)) {
      got <- tryCatch(readRDS(ov), error = function(e) NULL)
      if (!is.null(got) && nrow(got) > 0) {
+       got <- clinvar_fix_type(got)
        message("[ClinVar] Using primed table: ", ov, " (", nrow(got), " rows)")
        cache_set("clinvar", ck, got)
        return(got)
@@ -1474,6 +1606,7 @@ plot_afmps <- function(mean_data, highlight = data.frame(), prot_length = NULL) 
      result <- do.call(rbind, all_rows)
      result$prot_pos <- as.numeric(result$prot_pos)
      result$clinvar_goldstar <- as.character(result$clinvar_goldstar)
+     result <- clinvar_fix_type(result)
      
      message("[ClinVar] Extracted ", nrow(result), " variants (",
              sum(result$type == "missense_variant"), " missense, ",
@@ -1596,20 +1729,11 @@ parse_uniprot_features <- function(features, uniprotID) {
    }
    tryCatch({
      message("[UniProt Features] Fetching for: ", uniprotID)
-     resp <- request("https://rest.uniprot.org/uniprotkb/") %>%
-       req_url_path_append(paste0(uniprotID, ".json")) %>%
        # ft_binding / ft_site are residue-level functional annotations (ligand,
        # metal and cofactor contacts, cleavage and interaction residues). They are
        # curated to the same standard as ft_act_site — see Famiglietti et al.
        # Hum Mutat 2019;40:2295-2304 (doi:10.1002/humu.23738) — and feed PM1.
-       req_url_query(fields = "ft_signal,ft_disulfid,ft_mod_res,ft_act_site,ft_binding,ft_site,ft_mutagen,ft_lipid,ft_carbohyd,ft_crosslnk,ft_transmem,ft_topo_dom,ft_intramem") %>%
-       req_timeout(180) %>%
-       req_retry(max_tries = 5, retry_on_failure = TRUE,
-                 backoff = function(i) min(60, 5 * 2^(i - 1))) %>%
-       req_error(body = function(resp) paste("Error:", resp_status(resp))) %>%
-       req_perform()
-     
-     .ft_text <- resp %>% resp_body_string()
+     .ft_text <- uniprot_get_text(uniprotID, "ft_signal,ft_disulfid,ft_mod_res,ft_act_site,ft_binding,ft_site,ft_mutagen,ft_lipid,ft_carbohyd,ft_crosslnk,ft_transmem,ft_topo_dom,ft_intramem")
      jdata <- fromJSON(.ft_text, simplifyVector = FALSE)
      payload_cache_write_text("uniprot_ft", uniprotID, .ft_text,
                               meta = list(url = "https://rest.uniprot.org/uniprotkb/",
@@ -1649,7 +1773,9 @@ extract_gnomad <- function(gene_name) {
     
     # Map API columns to legacy column names used by densityplot
     # Also carry through ancestry AFs for the variant table population columns
-    anc_cols <- intersect(c("af_afr","af_nfe","af_eas","af_sas","af_amr","af_fin"),
+    anc_cols <- intersect(c("af_afr","af_nfe","af_eas","af_sas","af_amr","af_fin",
+                            "genome_af","genome_ac","both_ac","ex_ac","ex_an","ge_ac","ge_an",
+                            grep("^ja[cn]_", colnames(gnomad_data), value = TRUE)),
                           colnames(gnomad_data))
     result <- data.frame(
       prot_pos           = gnomad_data$aa_pos,
@@ -1668,11 +1794,14 @@ extract_gnomad <- function(gene_name) {
     
   }, error = function(e) {
     message("[gnomAD] API error: ", e$message)
-    data.frame(prot_pos = numeric(), gnomad_allele_count = numeric(),
+    # Sentinel read by analyses/lib/harness_guard.R; the attribute tells
+    # build_variant_table that frequency is unknown, not zero.
+    options(varviz.gnomad_failed = union(getOption("varviz.gnomad_failed", character(0)), gene_name))
+    structure(data.frame(prot_pos = numeric(), gnomad_allele_count = numeric(),
                gnomad_allele_freq = numeric(),
                af_afr = numeric(), af_nfe = numeric(),
                af_eas = numeric(), af_sas = numeric(),
-               af_fin = numeric(), stringsAsFactors = FALSE)
+               af_fin = numeric(), stringsAsFactors = FALSE), fetch_failed = TRUE)
   })
 }
 
@@ -1845,6 +1974,7 @@ query_gnomad_api <- function(gene_name) {
   # gnomAD v4 only (GRCh38, MANE Select transcript)
   # No v2.1.1 fallback — avoids cross-version transcript numbering discrepancies
   # where the same genomic variant has different residue numbers in old vs new transcripts
+  answered <- FALSE   # TRUE once gnomAD returns a usable reply, including "no data for this gene"
   for (attempt in 1:3) {
     message("[gnomAD API] Querying gnomad_r4 for ", gene_name,
             if (attempt > 1) paste0(" (retry ", attempt, ")") else "")
@@ -1890,8 +2020,10 @@ query_gnomad_api <- function(gene_name) {
         Sys.sleep(3)
         next
       }
+      if (grepl("not found", err_msg, ignore.case = TRUE)) answered <- TRUE   # unknown symbol is an answer
       break
     }
+    answered <- TRUE
     
     if (is.null(json_parsed$data$gene)) {
       message("[gnomAD API] No gene data in gnomad_r4 for ", gene_name)
@@ -1913,6 +2045,9 @@ query_gnomad_api <- function(gene_name) {
     break
   }  # end retry loop
   
+  # A request that never got a usable reply is a failure, not an empty gene. Returning the
+  # empty list here made every variant read as absent from gnomAD, so PM2 fired on all.
+  if (!answered) stop("gnomAD lookup failed for ", gene_name, " (no usable reply after 3 attempts)")
   message("[gnomAD API] No gnomAD v4 data for ", gene_name)
   return(list(data = list(gene = list(variants = list()))))
 }
@@ -1985,6 +2120,16 @@ parse_gnomad_variants <- function(json_parsed) {
       NA_real_
     }
     pops <- if (!is.null(v$exome$populations)) v$exome$populations else if (!is.null(v$genome$populations)) v$genome$populations else NULL
+    # joint exome+genome AC/AN per continental group (freq_fix grpmax)
+    pop_acan <- function(pop_id) {
+      tot <- c(0, 0)
+      for (src in list(v$exome$populations, v$genome$populations)) for (p in src)
+        if (identical(p$id, pop_id)) tot <- tot + c(if (!is.null(p$ac)) as.numeric(p$ac) else 0,
+                                                   if (!is.null(p$an)) as.numeric(p$an) else 0)
+      tot
+    }
+    jp <- unlist(lapply(c("afr","amr","eas","nfe","sas"), function(g) {
+      x <- pop_acan(g); setNames(x, paste0(c("jac_", "jan_"), g)) }))
 
     data.frame(
       aa_pos = as.integer(hgvsp_fields[2]),
@@ -1995,6 +2140,14 @@ parse_gnomad_variants <- function(json_parsed) {
       exome_an = if (!is.null(v$exome$an)) v$exome$an else if (!is.null(v$genome$an)) v$genome$an else 0,
       exome_af = if (!is.null(v$exome$af)) v$exome$af else if (!is.null(v$genome$af)) v$genome$af else 0,
       exome_ac_hom = if (!is.null(v$exome$ac_hom)) v$exome$ac_hom else if (!is.null(v$genome$ac_hom)) v$genome$ac_hom else 0,
+      genome_af = if (!is.null(v$genome$af)) v$genome$af else 0,
+      ex_ac = if (!is.null(v$exome$ac)) v$exome$ac else 0,
+      ex_an = if (!is.null(v$exome$an)) v$exome$an else 0,
+      ge_ac = if (!is.null(v$genome$ac)) v$genome$ac else 0,
+      ge_an = if (!is.null(v$genome$an)) v$genome$an else 0,
+      genome_ac = if (!is.null(v$genome$ac)) v$genome$ac else 0,
+      both_ac = (if (!is.null(v$exome$ac)) v$exome$ac else 0) + (if (!is.null(v$genome$ac)) v$genome$ac else 0),
+      as.list(jp),
       af_afr = pop_af(pops, "afr"),
       af_nfe = pop_af(pops, "nfe"),
       af_eas = pop_af(pops, "eas"),
@@ -4333,7 +4486,7 @@ pfamplot <- function(pfam_data,uniprot_data,gene_clinvar_data,highlight,label,fo
 
 
 
-# points -> calibrated posterior P(pathogenic).  §4.1 evidence_strength_review.md
+# points -> calibrated posterior P(pathogenic).
 # Evidence Strength (OddsPath) is prior-free; prior_p enters exactly ONCE, here at
 # the posterior. C = 350^(1/8) = 2.0813 (Tavtigian 2018/2020 very-strong OddsPath = 350).
 # Sanity: 0 pts -> posterior == prior; 6 pts -> 0.90 (LP cutpoint); 10 pts -> ~0.99.
@@ -4343,7 +4496,7 @@ pfamplot <- function(pfam_data,uniprot_data,gene_clinvar_data,highlight,label,fo
 # prior clinical assertion rather than on evidence the engine derived itself.
 # pm1_pathway is required: it is what tells strip_clinvar_tags() whether PM1
 # came from a circular pathway or from CCRS/UniProt/MDS.
-acmg_blind <- function(tags_vec, pm1_pathway = "", am_pp3_precap = "", am_raised_from = NA_integer_) {
+acmg_blind <- function(tags_vec, pm1_pathway = "", am_pp3_precap = "", am_raised_from = NA_integer_, gene = "") {
   # Start from the evidence before the full pass's cap, so this pass applies the
   # Pathogenic-boundary rule to its own classification rather than inheriting a
   # reversion decided against a different one.
@@ -4351,7 +4504,12 @@ acmg_blind <- function(tags_vec, pm1_pathway = "", am_pp3_precap = "", am_raised
     tags_vec <- unique(c(tags_vec[!grepl("^PP3", tags_vec)], am_pp3_precap))
   }
   blind_tags <- strip_clinvar_tags(tags_vec, pm1_pathway)
+  # A gene-specific PM1 that PS1 displaced in the full pass comes back here, where
+  # PS1 is withheld. Otherwise this pass would depend on the ClinVar record.
+  .w <- regmatches(pm1_pathway, regexec("^vcep_residue_withheld\\(([^)]+)\\)$", pm1_pathway))[[1]]
+  if (length(.w) == 2L && !any(grepl("^PM1", blind_tags))) blind_tags <- c(blind_tags, .w[2])
   blind_tags <- cap_am_pathogenic(blind_tags, am_raised_from)
+  blind_tags <- vcep_cap(blind_tags, gene)
   res <- classify_acmg(blind_tags)
   res$tags <- blind_tags
   res$withheld <- setdiff(tags_vec, blind_tags)
@@ -4385,19 +4543,109 @@ PP1_PP4_CAP <- 5
 # scores 1, not the 4 or 2 its prefix would suggest. PM2 is Supporting (+1)
 # per the ClinGen SVI recommendation of 2020-09-04; PP5 / BP6 were retired by
 # SVI in 2018 and no longer score (they are still displayed at 0 pts).
+# 2026-11-12 VCEP option 1: per gene, PM1/PP2/PP3 may not exceed the strongest
+# strength the gene's Released ClinGen CSpec marks Applicable (snapshot from
+# analyses/fetch_cspec_20261112.R). Downgrade only; genes without a Released
+# spec keep the generic rules. Rule detail (residue lists, REVEL >= 0.7,
+# missense-only exclusions) is not applied here.
+VCEP_MAX <- local({
+  f <- Sys.getenv("VARVIZ_CSPEC_MAX_TSV", "data/vcep/max_strength.tsv")
+  if (!nzchar(f)) stop("VARVIZ_CSPEC_MAX_TSV unset: path to max_strength.tsv from fetch_cspec_20261112.R")
+  m <- read.delim(f, colClasses = "character")
+  m <- m[m$status == "Released" & m$criterion %in% c("PM1", "PP2", "PP3"), ]
+  pts <- c("Stand Alone" = 99, "Very Strong" = 8, "Strong" = 4, "Moderate" = 2, "Supporting" = 1, "Not applicable" = 0)
+  m$max_pts <- pts[m$max_strength]
+  # a gene in several Released specs (e.g. VWF) takes the most permissive
+  a <- aggregate(max_pts ~ gene + criterion, m, max)
+  a$spec <- vapply(seq_len(nrow(a)), function(i) paste(unique(paste0(m$spec_id, " v", m$version)[
+    m$gene == a$gene[i] & m$criterion == a$criterion[i]]), collapse = "+"), character(1))
+  a
+})
+.curated_env <- new.env()
+.curated_load <- function() {
+  if (!is.null(.curated_env$r)) return(.curated_env$r)
+  f <- Sys.getenv("VARVIZ_CURATED_RULES_TSV", "data/vcep/curated_rules_20261117.tsv")
+  if (!nzchar(f)) stop("varviz.curated_vcep is TRUE but VARVIZ_CURATED_RULES_TSV is unset")
+  r <- read.delim(f, colClasses = "character", quote = "")
+  .curated_env$r <- r[r$rule_type != "other", ]
+}
+.cur_lvl <- function(strength) {  # "Moderate;Supporting" -> 2 (strongest listed)
+  v <- c(Supporting = 1, Moderate = 2, Strong = 4)[trimws(strsplit(strength, ";")[[1]])]
+  if (all(is.na(v))) 0 else max(v, na.rm = TRUE)
+}
+.in_ranges <- function(pos, spec) any(vapply(strsplit(spec, ";")[[1]], function(x) {
+  b <- suppressWarnings(as.integer(strsplit(trimws(x), "-")[[1]]))
+  if (length(b) == 1) isTRUE(pos == b) else isTRUE(pos >= b[1] && pos <= b[2])
+}, logical(1)))
+# ponytail: a gene in several Released specs uses the first spec id only
+# (RYR1/ACTA1 differ by disease; VWF specs agree). Upgrade: pick by disease.
+curated_rules <- function(tags, gene, pos, revel) {
+  if (!isTRUE(getOption("varviz.curated_vcep", FALSE))) return(tags)
+  R <- .curated_load(); r <- R[R$gene == gene, ]
+  if (!nrow(r)) return(tags)
+  r <- r[r$spec_id == sort(unique(r$spec_id))[1], ]
+  benign_fixed <- any(tags %in% c("BA1", "BS1"))
+  na <- r$criterion[r$rule_type == "not_applicable_missense"]
+  for (cr in na) tags <- tags[!grepl(paste0("^", cr), tags)]
+  pick <- function(rows, hit) { l <- 0; for (k in seq_len(nrow(rows))) if (isTRUE(hit(rows$value[k]))) l <- max(l, .cur_lvl(rows$strength[k])); l }
+  pr <- r[r$rule_type == "pm1_residues" & r$criterion == "PM1", ]
+  if (nrow(pr) && !"PM1" %in% na && !is.na(pos)) {
+    l <- pick(pr, function(v) .in_ranges(pos, v))
+    tags <- tags[!grepl("^PM1", tags)]
+    if (l > 0 && !benign_fixed) tags <- c(tags, c("1" = "PM1_supporting", "2" = "PM1", "4" = "PM1_strong")[as.character(l)])
+  }
+  if (!is.na(revel)) {
+    rm <- r[r$rule_type == "revel_min" & r$criterion == "PP3", ]
+    if (nrow(rm) && !"PP3" %in% na) {
+      l <- pick(rm, function(v) revel >= suppressWarnings(as.numeric(v)))
+      tags <- tags[!grepl("^PP3", tags)]
+      if (l > 0 && !benign_fixed) tags <- c(tags, c("1" = "PP3", "2" = "PP3_moderate", "4" = "PP3_strong")[as.character(l)])
+    }
+    rx <- r[r$rule_type == "revel_max" & r$criterion == "BP4", ]
+    if (nrow(rx) && !"BP4" %in% na) {
+      l <- pick(rx, function(v) revel <= suppressWarnings(as.numeric(v)))
+      tags <- tags[!grepl("^BP4", tags)]
+      if (l > 0 && !any(grepl("^PP3", tags))) tags <- c(tags, c("1" = "BP4", "2" = "BP4_moderate", "4" = "BP4_strong")[as.character(l)])
+    }
+  }
+  unname(tags)
+}
+
+vcep_cap <- function(tags, gene) {
+  r <- VCEP_MAX[VCEP_MAX$gene == gene, ]
+  if (!nrow(r) || !length(tags)) return(tags)
+  ladder <- list(PM1 = c(PM1_supporting = 1, PM1 = 2, PM1_strong = 4),
+                 PP2 = c(PP2 = 1),
+                 PP3 = c(PP3 = 1, PP3_moderate = 2, PP3_moderate_plus = 3, PP3_strong = 4))
+  for (k in seq_len(nrow(r))) {
+    lad <- ladder[[r$criterion[k]]]; cur <- intersect(tags, names(lad))
+    if (!length(cur) || max(lad[cur]) <= r$max_pts[k]) next
+    keep <- names(lad)[lad <= r$max_pts[k]]
+    new  <- if (length(keep)) keep[length(keep)] else character(0)
+    message("[VCEP] ", gene, " ", r$spec[k], ": ", paste(cur, collapse = "+"), " -> ",
+            if (length(new)) new else "(not applicable)")
+    tags <- c(setdiff(tags, cur), new)
+  }
+  tags
+}
+
+PM1_PP3_CAP <- 4  # Pejaver 2022 Table 4: PM1 + PP3 combined <= Strong
+
 ACMG_TAG_PTS <- c(
   PVS1=8,
   PS1=4, PS1_moderate=2, PS1_supporting=1, PS2=4, PS3=4, PS3_supporting=1, PS4=4,
-  PM5_supporting=1,
+  PM5_supporting=1, PM5_strong=4,
   PM1_strong=4, PP3_strong=4, PP1_strong=4,
   # 3-point evidence sits between Moderate and Strong. The 2015 guidelines have
   # no such level, but Pejaver 2022 and Bergquist 2025 both report calibrated
   # 3-point intervals because the point-based system is expected to adopt one.
   PP3_moderate_plus=3,
-  PM1=2, PM2=1, PM3=1, PM3_moderate=2, PM3_strong=4, PM4=2, PM5=2, PM6=2, PP3_moderate=2, PP1_moderate=2,
+  PM1=2, PM1_supporting=1, PM2=1, PM3=1, PM3_moderate=2, PM3_strong=4, PM4=2, PM5=2, PM6=2, PP3_moderate=2, PP1_moderate=2,
   PP1=1, PP2=1, PP3=1, PP4=1,
+  PP5=1,  # only emitted under options(varviz.pp5_self = TRUE)
+  BP4_moderate=-2, BP4_strong=-4,  # only under options(varviz.pp3_revel_only = TRUE)
   BA1=-8,
-  BS1=-4, BS2=-4, BS3=-4, BS4=-4,
+  BS1=-4, BS2=-4, BS3=-4, BS4=-4, BS1_supporting=-1,
   BP1=-1, BP2=-1, BP3=-1, BP4=-1, BP5=-1, BP7=-1
 )
 
@@ -4428,14 +4676,16 @@ cap_am_pathogenic <- function(tags, raised_from,
                      "3" = "PP3_moderate_plus", "4" = "PP3_strong")[as.character(raised_from)])
   if (is.na(revert)) return(tags)
   without <- unique(c(tags[!grepl("^PP3", tags)], revert))
-  cls <- tryCatch(classify_acmg(without)$classification, error = function(e) NA_character_)
+  # 2026-11-11: the "without the raise" check counts the PP2 point the PM1/PP2
+  # rule removed, so that rule cannot make the AM raise look like the crossing.
+  cls <- tryCatch(classify_acmg(without, pm1_pp2_excl = FALSE)$classification, error = function(e) NA_character_)
   if (is.na(cls) || identical(cls, "Pathogenic")) return(tags)
   message("[PP3 cap] AlphaMissense raise withheld at the Pathogenic boundary (",
           with_raise, " -> ", cls, ")")
   without
 }
 
-classify_acmg <- function(tags_vec) {
+classify_acmg <- function(tags_vec, pm1_pp2_excl = TRUE) {
   tag_pts_map <- ACMG_TAG_PTS
   # Sensitivity knob for the PM2 weight, default the ClinGen SVI value of 1
   # (Supporting). options(varviz.pm2_points = 2) restores the Richards 2015
@@ -4444,6 +4694,21 @@ classify_acmg <- function(tags_vec) {
   .pm2 <- suppressWarnings(as.integer(getOption("varviz.pm2_points", 1L)))
   if (!is.na(.pm2)) tag_pts_map[["PM2"]] <- .pm2
   tags <- trimws(tags_vec)
+  # 2026-11-11 PM1/PP2 double-count rule: PP2 (gene-level missense constraint)
+  # is not scored when PM1/PM1_strong (localized hotspot/domain) already fired.
+  # Applied here so each pass decides it on its own tags: Pass-Blind strips a
+  # ClinVar-hotspot PM1 first, and PP2 then counts again.
+  # 2026-12-05 (1.2.14): PP2 is dropped only when the score with PM1 still
+  # reaches the score the same evidence gets without PM1. Where the PM1 + PP3
+  # cap has already absorbed PM1 (PP3_strong), dropping PP2 as well left the
+  # variant one point BELOW its no-PM1 score, so withholding a ClinVar-hotspot
+  # PM1 in Pass-Blind raised the call (656 KCNH2 + 1 CASR, VUS-High -> LP).
+  .pm1_tags <- c("PM1", "PM1_strong", "PM1_supporting")
+  if (pm1_pp2_excl && "PP2" %in% tags && any(.pm1_tags %in% tags)) {
+    .no_pp2 <- setdiff(tags, "PP2")
+    if (classify_acmg(.no_pp2, pm1_pp2_excl = FALSE)$pts >=
+        classify_acmg(setdiff(tags, .pm1_tags), pm1_pp2_excl = FALSE)$pts) tags <- .no_pp2
+  }
   pts  <- sum(tag_pts_map[intersect(tags, names(tag_pts_map))], na.rm = TRUE)
 
   # ── ClinGen SVI cap on combined locus evidence (Biesecker 2024) ──────────
@@ -4459,6 +4724,13 @@ classify_acmg <- function(tags_vec) {
   locus_pts <- sum(tag_pts_map[intersect(tags, c("PP1","PP1_moderate","PP1_strong",
                                                  "PP4"))], na.rm = TRUE)
   if (locus_pts > PP1_PP4_CAP) pts <- pts - (locus_pts - PP1_PP4_CAP)
+
+  # 2026-11-12 PM1 + PP3 combined cap (Pejaver et al. 2022, AJHG 109:2163,
+  # Table 4: "limit the combined evidence from PM1 and PP3 to strong" = 4 pts).
+  # Domain/hotspot and in-silico scores share signal; only the excess is removed.
+  pm1pp3 <- sum(tag_pts_map[intersect(tags, c("PM1","PM1_strong","PM1_supporting"))], na.rm = TRUE) +
+            max(c(0, tag_pts_map[intersect(tags, grep("^PP3", names(tag_pts_map), value = TRUE))]), na.rm = TRUE)
+  if (pm1pp3 > PM1_PP3_CAP) pts <- pts - (pm1pp3 - PM1_PP3_CAP)
 
   # ── Classification: Tavtigian 2020 point bands, BA1 stand-alone ──────────
   # Points only. The Richards 2015 rule ladder that used to run first counted
@@ -4513,7 +4785,7 @@ classify_acmg <- function(tags_vec) {
   )
 }
 
-# Gated PP3 override with per-variant leave-one-out (§6). Given a calib_override()
+# Gated PP3 override with per-variant leave-one-out. Given a calib_override()
 # list (gene/predictor/min_sens) and one variant row `r`, recomputes the gene-optimal
 # threshold+tier for THIS row with the row's own variant dropped from the calibration
 # arm, then replaces any PP3 tag with that gene tier — but ONLY when the row's own
@@ -4529,7 +4801,7 @@ apply_calib_override <- function(tags_vec, ovr, r) {
   score <- suppressWarnings(as.numeric(r[[score_col]]))
   if (is.na(score)) return(tags_vec)
   # Leave-one-out: drop this row's own variant before recomputing the gene-optimal,
-  # so the threshold/tier applied to it were not trained on it (§6 circularity guard).
+  # so the threshold/tier applied to it were not trained on it (circularity guard).
   q_hgvsp <- tryCatch(aa3to1(as.character(r$Variant)), error = function(e) NA_character_)
   cal <- tryCatch(gene_calibration_live(ovr$gene, query_hgvsp = q_hgvsp,
                                         min_sens = ovr$min_sens %||% 0.90),
@@ -4565,6 +4837,30 @@ clean_trait <- function(trait, gene_sym) {
   trait
 }
 
+# "This sequence change replaces alanine, which is neutral and non-polar, with
+# threonine, which is neutral and polar, at codon 83 of the ADA protein (p.Ala83Thr)."
+# Missense only; returns "" for anything else.
+AA_PROPS <- c(A = "alanine|neutral and non-polar",    R = "arginine|basic and polar",
+              N = "asparagine|neutral and polar",     D = "aspartic acid|acidic and polar",
+              C = "cysteine|neutral and slightly polar", Q = "glutamine|neutral and polar",
+              E = "glutamic acid|acidic and polar",   G = "glycine|neutral and non-polar",
+              H = "histidine|basic and polar",        I = "isoleucine|neutral and non-polar",
+              L = "leucine|neutral and non-polar",    K = "lysine|basic and polar",
+              M = "methionine|neutral and non-polar", F = "phenylalanine|neutral and non-polar",
+              P = "proline|neutral and non-polar",    S = "serine|neutral and polar",
+              T = "threonine|neutral and polar",      W = "tryptophan|neutral and slightly polar",
+              Y = "tyrosine|neutral and polar",       V = "valine|neutral and non-polar")
+aa_change_sentence <- function(mut, gene) {
+  m1 <- aa3to1(mut)
+  m <- regmatches(m1, regexec("^p\\.([A-Z])(\\d+)([A-Z])$", m1))[[1]]
+  if (length(m) != 4 || m[2] == m[4] || !all(c(m[2], m[4]) %in% names(AA_PROPS))) return("")
+  r <- strsplit(AA_PROPS[[m[2]]], "|", fixed = TRUE)[[1]]
+  a <- strsplit(AA_PROPS[[m[4]]], "|", fixed = TRUE)[[1]]
+  paste0("This sequence change replaces ", r[1], ", which is ", r[2], ", with ", a[1],
+         ", which is ", a[2], ", at codon ", m[3], " of the ", gene, " protein (",
+         aa1to3(paste0("p.", m[2], m[3], m[4])), ").")
+}
+
 generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac,
                                    gnomad_nhomalt,
                                    clinvar_sig, clinvar_name, clinvar_vcv, clinvar_vcv_pos,
@@ -4575,7 +4871,9 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
                                    clingen_class = "", clingen_disease = "", clingen_moi = "",
                                    ps3_proxy = FALSE, bs3_proxy = FALSE,
                                    gevir_gene_pct = NA_real_,
-                                   uniprot_site = "", ptm_note = "") {
+                                   uniprot_site = "", ptm_note = "",
+                                   clinvar_stars = NA,
+                                   pm5_ref_name = "", pm5_ref_vcv = "", pm1_pathway = "") {
 
   safe1 <- function(x, default = "") {
     if (is.null(x) || length(x) == 0) return(default)
@@ -4610,6 +4908,10 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
   if (length(tags) == 0) return("")
   sentences <- character(0)
   s <- function(x) sentences <<- c(sentences, x)
+
+  # Amino-acid change, first sentence (missense only).
+  .aa <- aa_change_sentence(mut, gene)
+  if (nzchar(.aa)) s(.aa)
 
   # Clean domain: strip UniProt interaction boilerplate, keep short type names
   clean_domain <- function(dom) {
@@ -4686,11 +4988,19 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
       s(paste0("The variant is located in a critical and highly conserved functional domain (", domain_clean, "), supporting PM1 at strong evidence strength.")) else
       s("The variant is located in a highly constrained region with strong conservation evidence, supporting PM1 at strong evidence strength.")
   } else if ("PM1" %in% tags) {
+    # 1.2.17: a PM1 earned by the ClinVar neighbourhood says so. It used to borrow the
+    # domain sentence whenever the residue also sat in an annotated domain.
+    if (identical(safe1(pm1_pathway), "clinvar_hotspot"))
+      s("The variant lies within a cluster of pathogenic ClinVar variants (three or more within 15 residues) (PM1).") else
     if (nchar(uniprot_site) > 0)
       s(paste0("The variant alters a UniProt-annotated functional residue (", uniprot_site, "), the criterion's canonical example of a critical functional position (PM1).")) else
     if (nchar(domain_clean) > 0)
       s(paste0("The variant is located in a known functional domain (", domain_clean, ") (PM1).")) else
       s("The variant falls within a mutational hotspot or constrained genomic region (PM1).")
+  } else if ("PM1_supporting" %in% tags) {
+    if (identical(safe1(pm1_pathway), "clinvar_hotspot"))
+      s("The variant lies within a cluster of pathogenic ClinVar variants (three or more within 15 residues). The residue has no protein-family alignment against which to assess the substitution, so this evidence is applied at supporting strength (PM1_Supporting).") else
+    s("Mutational hotspot or functional domain evidence applies at supporting strength under the ClinGen expert panel specification for this gene (PM1_Supporting).")
   }
 
   # Missense mechanism
@@ -4742,10 +5052,21 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
     s(paste0("The affected residue is highly conserved across species (ConSurf grade ", cs_gr, "/9)."))
 
   # PS1: same AA change
-  if ("PS1" %in% tags) {
+  ps1_tag <- intersect(c("PS1", "PS1_moderate", "PS1_supporting"), tags)[1]
+  if (!is.na(ps1_tag)) {
     cite     <- vcv_cite(clinvar_vcv)
-    cite_str <- if (nchar(cite) > 0) paste0(" (", cite, ")") else ""
-    s(paste0("Same nucleotide change resulting in same amino acid change has been previously reported to be associated with ", disease_str, cite_str, "."))
+    ps1_lbl  <- sub("_(\\w)", "_\\U\\1", ps1_tag, perl = TRUE)
+    stars_n  <- suppressWarnings(as.integer(safe1(clinvar_stars)))
+    if (identical(safe1(clinvar_match_type), "exact") && nzchar(safe1(clinvar_sig))) {
+      # Own ClinVar record (options(varviz.ps1_own_record)).
+      det <- paste(c(cite, if (!is.na(stars_n)) paste0(stars_n, "-star review status")), collapse = ", ")
+      s(paste0("This variant has been reported in ClinVar as ", tolower(safe1(clinvar_sig)),
+               " for ", disease_str, if (nzchar(det)) paste0(" (", det, ")"), " (", ps1_lbl, ")."))
+    } else {
+      cite_str <- if (nchar(cite) > 0) paste0(" (", cite, ")") else ""
+      s(paste0("A different nucleotide change resulting in the same amino acid change has been previously reported to be associated with ",
+               disease_str, cite_str, " (", ps1_lbl, ")."))
+    }
   }
 
   # PP5 and BP6 had a sentence each here. Both criteria were retired by the
@@ -4754,11 +5075,21 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
   # reviewer in the ClinVar column, its review-star count, and the variant card.
 
   # PM5: different AA at same codon — MUST match variant's own position
-  if ("PM5" %in% tags) {
+  if (any(c("PM5", "PM5_strong", "PM5_supporting") %in% tags)) {
+    .pm5_lab <- if ("PM5_strong" %in% tags) "PM5_Strong" else if ("PM5" %in% tags) "PM5" else "PM5_Supporting"
     alt_changes <- character(0)
-    if (nchar(clinvar_name) > 0 && !is.na(variant_pos)) {
-      matches <- regmatches(clinvar_name,
-                            gregexpr("p\\.([A-Z][a-z]{0,2}\\d+[A-Z][a-z]{0,2})", clinvar_name))[[1]]
+    # 1.2.16: cite the PM5 reference records. On an exact ClinVar match clinvar_name
+    # and clinvar_vcv_pos hold the variant's OWN record, which the sentence used to
+    # quote as the "different" change. Without the references (comment rebuilt from
+    # the table) an exact match gets the sentence with no citation.
+    pm5_ref_name <- safe1(pm5_ref_name); pm5_ref_vcv <- safe1(pm5_ref_vcv)
+    .pm5_src <- if (nchar(pm5_ref_name) > 0) pm5_ref_name
+                else if (identical(safe1(clinvar_match_type), "exact")) "" else clinvar_name
+    .pm5_vcv <- if (nchar(pm5_ref_name) > 0) pm5_ref_vcv
+                else if (identical(safe1(clinvar_match_type), "exact")) "" else clinvar_vcv_pos
+    if (nchar(.pm5_src) > 0 && !is.na(variant_pos)) {
+      matches <- regmatches(.pm5_src,
+                            gregexpr("p\\.([A-Z][a-z]{0,2}\\d+[A-Z][a-z]{0,2})", .pm5_src))[[1]]
       # Only keep entries whose numeric position matches this variant's position
       pos_str <- as.character(as.integer(variant_pos))
       matches <- matches[grepl(paste0("[A-Za-z]", pos_str, "[A-Za-z]"), matches)]
@@ -4766,11 +5097,11 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
       alt_changes <- unique(matches[!grepl(mut_bare, matches, fixed = TRUE)])
     }
     # Use position-filtered VCVs (pre-filtered at data extraction time to match this codon only)
-    cite     <- vcv_cite(clinvar_vcv_pos)
+    cite     <- vcv_cite(.pm5_vcv)
     alt_str  <- if (length(alt_changes) > 0) paste0(" (", paste(alt_changes, collapse = ", "), ")") else ""
     cite_str <- if (nchar(cite) > 0) paste0(" (", cite, ")") else ""
     s(paste0("Different missense changes at the same codon", alt_str,
-             " have been reported to be associated with ", disease_str, cite_str, " (PM5)."))
+             " have been reported to be associated with ", disease_str, cite_str, " (", .pm5_lab, ")."))
   }
 
   # PM4
@@ -4842,6 +5173,9 @@ generate_acmg_comment <- function(acmg_tags_str, gene, mut, gnomad_af, gnomad_ac
 # Signal stays ClinVar-derived -> pathway remains "clinvar_hotspot", stripped in
 # Pass-Blind exactly as before.
 CLINVAR_HOTSPOT_W    <- 15L
+# Half-width of the hotspot window in residues. options(varviz.pm1_nbhd_window) for a
+# sensitivity run; 15 when unset.
+pm1_nbhd_w <- function() as.integer(getOption("varviz.pm1_nbhd_window", CLINVAR_HOTSPOT_W))
 CLINVAR_HOTSPOT_B    <- 1000L
 CLINVAR_HOTSPOT_SEED <- 42L
 CLINVAR_HOTSPOT_FDR  <- 0.05   # Benjamini-Hochberg q-value cutoff for a significant hotspot
@@ -4850,7 +5184,8 @@ clinvar_hotspot_profile <- function(gene_name, clinvar_data, gnomad_data, L, af_
   L <- suppressWarnings(as.integer(L))
   if (is.na(L) || L < 1) return(NULL)
   af_cut <- if (!is.null(af_cutoff) && !is.na(af_cutoff) && af_cutoff > 0) af_cutoff else 1e-4
-  key <- paste0(gene_name, "@", signif(af_cut, 4), "@L", L)
+  W <- pm1_nbhd_w()
+  key <- paste0(gene_name, "@", signif(af_cut, 4), "@L", L, if (W != CLINVAR_HOTSPOT_W) paste0("@w", W) else "")
   cached <- cache_get("clinvar_hotspot", key)
   if (!is.null(cached)) return(cached)
 
@@ -4876,7 +5211,7 @@ clinvar_hotspot_profile <- function(gene_name, clinvar_data, gnomad_data, L, af_
   ldens <- function(pts) {
     h  <- tabulate(pmin(pmax(round(pts), 1L), L), nbins = L)
     cs <- c(0, cumsum(h))
-    lo <- pmax(1L, (1:L) - CLINVAR_HOTSPOT_W); hi <- pmin(L, (1:L) + CLINVAR_HOTSPOT_W)
+    lo <- pmax(1L, (1:L) - W); hi <- pmin(L, (1:L) + W)
     cs[hi + 1L] - cs[lo]
   }
   obs <- ldens(cv_pos)
@@ -4918,6 +5253,312 @@ pm1_base_label <- function(pathway) {
     if (nzchar(pathway)) pathway else "gene-level evidence")
 }
 
+# "NM_000277.2(PAH):c.1A>G (p.Met1Val)" or "NM_000277.2:c.1A>G" ->
+# c("NM_000277", "c.1A>G"); c(NA, NA) when no transcript-anchored c. change.
+# The variant's own ClinVar record(s), reduced to one ACMG tier. "" when absent,
+# conflicting, non-ACMG (risk factor, drug response...), or when the own records
+# disagree on side (pathogenic vs benign).
+clinvar_tier <- function(sig) {
+  s <- tolower(trimws(sig))
+  if (s == "pathogenic") "Pathogenic" else
+  if (s %in% c("likely pathogenic", "pathogenic/likely pathogenic")) "Likely Pathogenic" else
+  if (s == "benign") "Benign" else
+  if (s %in% c("likely benign", "benign/likely benign")) "Likely Benign" else ""
+}
+own_clinvar <- function(cv, idx) {
+  z <- list(tier = "", stars = NA_integer_, vcv = "")
+  if (is.null(cv) || !length(idx)) return(z)
+  sig <- as.character(cv$ClinicalSignificance[idx])
+  if (any(grepl("conflict", sig, ignore.case = TRUE))) return(z)
+  t  <- vapply(sig, clinvar_tier, character(1), USE.NAMES = FALSE)
+  st <- suppressWarnings(as.integer(cv$clinvar_goldstar[idx]))
+  ok <- nzchar(t) & !is.na(st)
+  if (!any(ok) || length(unique(t[ok] %in% c("Pathogenic", "Likely Pathogenic"))) > 1) return(z)
+  k <- which(ok)[which.max(st[ok])]
+  list(tier = t[k], stars = st[k], vcv = if ("vcv_id" %in% names(cv)) as.character(cv$vcv_id[idx][k]) else "")
+}
+# Established classification for a result row, or NULL (options varviz.clinvar_established,
+# varviz.clinvar_established_min_stars, default 2).
+clinvar_established <- function(r) {
+  if (!isTRUE(getOption("varviz.clinvar_established", FALSE))) return(NULL)
+  g  <- function(c) if (c %in% names(r)) as.character(r[[c]])[1] else ""
+  st <- suppressWarnings(as.integer(g("ClinVar_Own_Stars")))
+  if (!nzchar(g("ClinVar_Own_Class")) || is.na(st) ||
+      st < getOption("varviz.clinvar_established_min_stars", 2L)) return(NULL)
+  list(classification = g("ClinVar_Own_Class"), stars = st, vcv = g("ClinVar_Own_VCV"))
+}
+tier3 <- function(x) ifelse(grepl("Pathogenic", x), "P/LP", ifelse(grepl("Benign", x), "B/LB", "VUS"))
+# Closing comment paragraph for a row with an established ClinVar call: the
+# established call, then whether the reported call is upgraded / downgraded from
+# the computed one. Returns character(0) when there is no established call.
+established_note <- function(r, computed_cls, computed_pts = NA) {
+  est <- clinvar_established(r)
+  if (is.null(est)) return(character(0))
+  rk <- c("Benign" = 1, "Likely Benign" = 2, "VUS-Low" = 3, "VUS-Mid" = 4, "VUS" = 4,
+          "Uncertain Significance" = 4, "VUS-High" = 5, "Likely Pathogenic" = 6, "Pathogenic" = 7)
+  a <- paste0("Established classification: ClinVar reports this variant as ", est$classification,
+              " with a ", est$stars, "-star review status",
+              if (nzchar(est$vcv)) paste0(" (", est$vcv, ")"), ".")
+  ce <- rk[est$classification]; cc <- rk[as.character(computed_cls)]
+  if (is.na(ce) || is.na(cc)) return(a)
+  from <- paste0(if (!is.na(computed_pts)) paste0(computed_pts, " pts "), "on the evidence above")
+  b <- if (ce > cc) paste0("The reported classification is therefore upgraded from ", computed_cls,
+                           " (", from, ") to ", est$classification, ".")
+       else if (ce < cc) paste0("The reported classification is therefore downgraded from ", computed_cls,
+                                " (", from, ") to ", est$classification, ".")
+       else "This matches the classification computed from the evidence above."
+  c(a, b)
+}
+
+.split_hgvs_c <- function(x) {
+  m <- regmatches(x, regexec("(N[MR]_[0-9]+)(\\.[0-9]+)?(\\([^)]*\\))?:(c\\.[^ ]+)", x))[[1]]
+  if (length(m) < 5) c(NA_character_, NA_character_) else c(m[2], m[5])
+}
+
+# ── VCEP PM1/PM5 scope (options varviz.vcep_scope; VARVIZ_SCOPE_RULES_TSV) ──
+# Genes listed get PM1 only at the VCEP residues (Moderate) and PM5 only from
+# different missense at the residue that ClinVar holds as Pathogenic at >= min_stars
+# (3 = expert panel): 1 distinct change -> PM5, >= 2 -> PM5_strong.
+# PM1 also from a hotspot_counts table (cancerhotspots.org): same amino-acid change
+# with >= 10 somatic occurrences -> PM1, 2-9 -> PM1_supporting; strongest PM1 route wins.
+# ponytail: LP references (VCEP PM5_Supporting needs PS2/PS4/PP1 on the reference)
+# are not modelled; add if reference-level clinical evidence is ingested.
+.scope_env <- new.env()
+.scope_hotspots <- function(rel) {   # path relative to VARVIZ_SCOPE_RULES_TSV
+  f <- file.path(dirname(Sys.getenv("VARVIZ_SCOPE_RULES_TSV", "data/vcep/scope_rules_20261128.tsv")), rel)
+  if (is.null(.scope_env$h[[f]])) .scope_env$h[[f]] <- read.delim(f, colClasses = c("character", "integer", "character", "character", "integer"))
+  .scope_env$h[[f]]
+}
+.scope_grantham <- function(rel) {   # named vector "LV" -> 32; path relative to the rules TSV
+  f <- file.path(dirname(Sys.getenv("VARVIZ_SCOPE_RULES_TSV", "data/vcep/scope_rules_20261128.tsv")), rel)
+  if (is.null(.scope_env$g[[f]])) {
+    d <- read.delim(f, colClasses = c("character", "character", "numeric"))
+    .scope_env$g[[f]] <- setNames(d$distance, paste0(d$aa1, d$aa2))
+  }
+  .scope_env$g[[f]]
+}
+# PM5 Grantham gate. TRUE for each ClinVar reference name ("... (p.Leu111Gln)") that is
+# no more different from wild type than the variant evaluated:
+# Grantham(variant) >= Grantham(reference). A pair with no distance is FALSE.
+# Highest ClinVar review-star count among PM5 references that are themselves P/LP
+# (not conflicting, uncertain or benign). NA when there is none. Replaces parsing the
+# pasted star string, which read mixed levels ("2, 1") as NA and fell to Supporting.
+pm5_max_star <- function(sig, stars) {
+  ok <- grepl("pathogenic", sig, ignore.case = TRUE) &
+        !grepl("conflicting|uncertain|benign", sig, ignore.case = TRUE)
+  st <- suppressWarnings(as.integer(stars[ok]))
+  if (length(st) && any(!is.na(st))) max(st, na.rm = TRUE) else NA_integer_
+}
+# The records the PM5 sentence cites: the highest-star P/LP rows of the PM5 pool,
+# which are the ones that set its strength. Never the variant's own record.
+pm5_refs <- function(cv, pool) {
+  none <- list(name = "", vcv = "")
+  if (!length(pool)) return(none)
+  mx <- pm5_max_star(cv$ClinicalSignificance[pool], cv$clinvar_goldstar[pool])
+  if (is.na(mx)) return(none)
+  ok <- grepl("pathogenic", cv$ClinicalSignificance[pool], ignore.case = TRUE) &
+        !grepl("conflicting|uncertain|benign", cv$ClinicalSignificance[pool], ignore.case = TRUE) &
+        suppressWarnings(as.integer(cv$clinvar_goldstar[pool])) %in% mx
+  i <- pool[ok]
+  list(name = paste(unique(cv$name[i]), collapse = "; "),
+       vcv  = if ("vcv_id" %in% colnames(cv)) paste(unique(cv$vcv_id[i]), collapse = ", ") else "")
+}
+# ── Per-panel PM5 reference rule (1.2.20; VARVIZ_PM5_RULES_TSV) ──
+# One row per gene whose ClinGen panel specification states how PM5 treats the reference.
+#   lp_reference  none        only a Pathogenic reference counts
+#                 supporting  a Likely Pathogenic reference gives PM5_supporting at most
+#                 moderate    Likely Pathogenic counts as Pathogenic does
+#   pm5_missense  no          the panel does not define PM5 for missense variants
+# Genes without a row keep the default (Likely Pathogenic counts). Genes with a
+# min_stars scope rule (TP53, GCK) are handled by vcep_scope() and carry no row here.
+# An empty VARVIZ_PM5_RULES_TSV switches the table off.
+pm5_panel_rule <- function(gene) {
+  if (is.null(.scope_env$pm5)) {
+    f <- Sys.getenv("VARVIZ_PM5_RULES_TSV", "data/vcep/pm5_rules_20261210.tsv")
+    .scope_env$pm5 <- if (nzchar(f)) read.delim(f, colClasses = "character", quote = "")
+                      else data.frame(gene = character(0), stringsAsFactors = FALSE)
+  }
+  r <- .scope_env$pm5[.scope_env$pm5$gene == gene, , drop = FALSE]
+  if (nrow(r)) r[1, ] else NULL
+}
+# PM5 tag for the reference rows (ClinVar significance and stars) under a panel rule.
+# NA = no PM5. "Pathogenic/Likely pathogenic" counts as Pathogenic. Stars still set
+# Moderate against Supporting, from the references that count.
+pm5_tag <- function(sig, stars, rule, min_star = 2L) {
+  if (identical(rule$pm5_missense, "no")) return(NA_character_)
+  ok <- grepl("pathogenic", sig, ignore.case = TRUE) &
+        !grepl("conflicting|uncertain|benign", sig, ignore.case = TRUE)
+  use <- if (identical(rule$lp_reference, "moderate")) ok else ok & grepl("^Pathogenic", sig)
+  if (any(use)) {
+    st <- suppressWarnings(as.integer(stars[use]))
+    return(if (any(!is.na(st) & st >= min_star)) "PM5" else "PM5_supporting")
+  }
+  if (identical(rule$lp_reference, "supporting") && any(ok)) return("PM5_supporting")
+  NA_character_
+}
+pm5_grantham_keep <- function(mut, ref_names) {
+  if (!length(ref_names)) return(logical(0))
+  g <- .scope_grantham("grantham_1974.tsv")
+  a1 <- .p_to_1(mut); wt <- substr(a1, 1, 1)
+  alt <- function(x) sub("^[A-Z][0-9]+", "", x)
+  q <- g[paste0(wt, alt(a1))]
+  d <- g[paste0(wt, alt(.p_to_1(sub(".*\\((p\\.[^)]+)\\).*", "\\1", ref_names))))]
+  unname(!is.na(q) & !is.na(d) & q >= d)
+}
+# allow_pm1: the PM1 rule may be evaluated (no BA1/BS1). allow_path adds "and PS1 did
+# not fire". When only PS1 stands in the way, PM1 is left out of the tags but its
+# strength is recorded in the pathway string, so acmg_blind() can restore it: a pass
+# that withholds PS1 must not also lose the evidence PS1 displaced (1.2.18).
+vcep_scope <- function(tags, gene, pos, cv, pool, allow_path = TRUE, mut = "", allow_pm1 = allow_path) {
+  if (is.null(.scope_env$r)) {
+    f <- Sys.getenv("VARVIZ_SCOPE_RULES_TSV", "data/vcep/scope_rules_20261128.tsv")
+    if (!nzchar(f)) stop("varviz.vcep_scope is TRUE but VARVIZ_SCOPE_RULES_TSV is unset")
+    .scope_env$r <- read.delim(f, colClasses = "character", quote = "")
+  }
+  r <- .scope_env$r[.scope_env$r$gene == gene, , drop = FALSE]
+  out <- list(tags = tags, pm1_pathway = NULL, pm1_deriv = NULL)
+  if (!nrow(r)) return(out)
+  pr <- r[r$criterion == "PM1" & r$rule %in% c("residues", "hotspot_counts"), , drop = FALSE]
+  if (nrow(pr)) {
+    tags <- tags[!grepl("^PM1", tags)]
+    lvl <- 0; why <- ""
+    if (allow_pm1 && !is.na(pos)) for (k in seq_len(nrow(pr))) {
+      if (pr$rule[k] == "residues" && pos %in% as.integer(strsplit(pr$value[k], ";")[[1]]) && lvl < 2) {
+        lvl <- 2; why <- paste0(gene, " VCEP PM1 residue ", pos)
+      }
+      if (pr$rule[k] == "hotspot_counts") {
+        h <- .scope_hotspots(pr$value[k])
+        alt <- sub("^[A-Z][0-9]+", "", .p_to_1(mut))
+        n <- h$count[h$gene == gene & h$pos == pos & h$alt == alt]
+        n <- if (length(n)) max(n) else 0
+        l <- if (n >= 10) 2 else if (n >= 2) 1 else 0
+        if (l > lvl) { lvl <- l; why <- paste0("cancerhotspots.org ", .p_to_1(mut), " x", n) }
+      }
+    }
+    if (lvl > 0 && allow_path) {
+      tags <- c(tags, if (lvl == 2) "PM1" else "PM1_supporting")
+      out$pm1_pathway <- "vcep_residue"; out$pm1_deriv <- paste0(why, " = ", lvl, " points")
+    } else if (lvl > 0) {
+      out$pm1_pathway <- paste0("vcep_residue_withheld(", if (lvl == 2) "PM1" else "PM1_supporting", ")")
+      out$pm1_deriv <- ""
+    } else { out$pm1_pathway <- ""; out$pm1_deriv <- "" }
+  }
+  mr <- r[r$criterion == "PM5" & r$rule == "min_stars", , drop = FALSE]
+  if (nrow(mr)) {
+    tags <- tags[!grepl("^PM5", tags)]
+    if (allow_path && length(pool) && !is.null(cv)) {
+      st  <- suppressWarnings(as.integer(cv$clinvar_goldstar[pool]))
+      sig <- as.character(cv$ClinicalSignificance[pool])
+      hi  <- !is.na(st) & st >= as.integer(mr$value[1]) &
+             !grepl("conflicting|uncertain|benign", sig, ignore.case = TRUE)
+      ok  <- hi & grepl("^Pathogenic", sig)
+      refs <- unique(sub(".*\\((p\\.[^)]+)\\).*", "\\1", cv$name[pool][ok]))
+      # 2026-12-06 (1.2.15): rule "grantham". A reference counts only when the variant
+      # evaluated is at least as different from wild type as the reference is
+      # (Grantham(variant) >= Grantham(reference)); a pair with no distance does not count.
+      gr <- r[r$criterion == "PM5" & r$rule == "grantham", , drop = FALSE]
+      if (nrow(gr) && length(refs)) {
+        g <- .scope_grantham(gr$value[1])
+        a1 <- .p_to_1(mut); wt <- substr(a1, 1, 1)
+        alt <- function(x) sub("^[A-Z][0-9]+", "", x)
+        q <- g[paste0(wt, alt(a1))]
+        d <- g[paste0(wt, alt(.p_to_1(refs)))]
+        refs <- refs[!is.na(q) & !is.na(d) & q >= d]
+      }
+      n_p <- length(refs)
+      # 2026-12-06 (1.2.15): rule "grantham_downgrade" (GCK). Two Pathogenic changes at
+      # the residue -> PM5_strong. One: PM5 when Grantham(variant) >= Grantham(reference),
+      # else PM5_supporting. No Pathogenic but a Likely Pathogenic change -> PM5_supporting.
+      dg <- r[r$criterion == "PM5" & r$rule == "grantham_downgrade", , drop = FALSE]
+      if (nrow(dg)) {
+        if (n_p >= 2) tags <- c(tags, "PM5_strong") else if (n_p == 1) {
+          g <- .scope_grantham(dg$value[1])
+          a1 <- .p_to_1(mut); wt <- substr(a1, 1, 1)
+          alt <- function(x) sub("^[A-Z][0-9]+", "", x)
+          q <- g[paste0(wt, alt(a1))]; d <- g[paste0(wt, alt(.p_to_1(refs)))]
+          tags <- c(tags, if (!is.na(q) && !is.na(d) && q >= d) "PM5" else "PM5_supporting")
+        } else if (any(hi & grepl("^Likely pathogenic", sig, ignore.case = TRUE)))
+          tags <- c(tags, "PM5_supporting")
+      } else if (n_p >= 2) tags <- c(tags, "PM5_strong") else if (n_p == 1) tags <- c(tags, "PM5")
+    }
+  }
+  out$tags <- tags
+  out
+}
+
+# ── Frequency fix helpers (options varviz.freq_fix / varviz.freq_exceptions) ──
+.freq_env <- new.env()
+freq_metrics <- function(gd, i) {
+  z <- list(af = 0, af_src = "absent", ac = 0, has_grp = FALSE, faf2000 = 0)
+  if (is.null(gd) || is.na(i)) return(z)
+  num <- function(col) if (col %in% colnames(gd)) suppressWarnings(as.numeric(gd[[col]][i])) else NA_real_
+  # Pooled exome+genome AF (AC sum / AN sum) when both datasets cover the site;
+  # otherwise the one that does. Falls back to the legacy exome-else-genome AF.
+  ex_an <- num("ex_an"); ge_an <- num("ge_an")
+  has_ex <- !is.na(ex_an) && ex_an > 0; has_ge <- !is.na(ge_an) && ge_an > 0
+  z$af_src <- if (has_ex && has_ge) "pooled" else if (has_ex) "exome" else if (has_ge) "genome" else "legacy"
+  z$af <- switch(z$af_src,
+    pooled = (num("ex_ac") + num("ge_ac")) / (ex_an + ge_an),
+    exome  = num("ex_ac") / ex_an,
+    genome = num("ge_ac") / ge_an,
+    legacy = max(num("gnomad_allele_freq"), 0, na.rm = TRUE))
+  z$ac <- if (!is.na(num("both_ac"))) num("both_ac") else max(num("gnomad_allele_count"), 0, na.rm = TRUE)
+  g <- c("afr","amr","eas","nfe","sas")
+  z$grp_ac <- sapply(g, function(x) num(paste0("jac_", x)))
+  z$grp_an <- sapply(g, function(x) num(paste0("jan_", x)))
+  z$has_grp <- any(!is.na(z$grp_an) & z$grp_an >= 2000)
+  z$faf2000 <- freq_grpmax(z, "grpmax_faf", 2000, 2)
+  z
+}
+# FAF95: lower one-sided 95% Poisson bound on AC, over AN (gnomAD filtering AF).
+freq_grpmax <- function(z, metric, min_an, min_ac) {
+  ok <- !is.na(z$grp_an) & !is.na(z$grp_ac) & z$grp_an >= max(min_an, 1) & z$grp_ac >= max(min_ac, 1)
+  if (!any(ok)) return(0)
+  ac <- z$grp_ac[ok]; an <- z$grp_an[ok]
+  max(if (metric == "grpmax_faf") qgamma(0.05, shape = ac) / an else ac / an)
+}
+freq_rules_for <- function(gene) {
+  if (is.null(.freq_env$r)) {
+    f <- Sys.getenv("VARVIZ_FREQ_RULES_TSV", "data/vcep/freq_rules_20261210.tsv")
+    .freq_env$r <- if (nzchar(f)) read.delim(f, colClasses = "character", quote = "") else data.frame(gene = character())
+  }
+  r <- .freq_env$r[.freq_env$r$gene == gene, , drop = FALSE]
+  if (nrow(r)) r else NULL
+}
+freq_rule_hit <- function(r, crit, z) {
+  r <- r[r$criterion == crit, , drop = FALSE]
+  if (!nrow(r)) return(FALSE)
+  all(vapply(seq_len(nrow(r)), function(k) {
+    m <- r$metric[k]; v <- as.numeric(r$value[k])
+    x <- switch(m, af = z$af, ac = z$ac,
+                grpmax_af = , grpmax_faf = freq_grpmax(z, m, as.numeric(r$min_an[k]), as.numeric(r$min_ac[k])),
+                stop("unknown freq metric: ", m))
+    switch(r$op[k], lt = x < v, le = x <= v, gt = x > v, ge = x >= v, stop("unknown op: ", r$op[k]))
+  }, logical(1)))
+}
+.p_to_1 <- function(p) {
+  aa <- c(Ala="A",Arg="R",Asn="N",Asp="D",Cys="C",Gln="Q",Glu="E",Gly="G",His="H",Ile="I",
+          Leu="L",Lys="K",Met="M",Phe="F",Pro="P",Ser="S",Thr="T",Trp="W",Tyr="Y",Val="V",Ter="*")
+  p <- sub("^p\\.", "", trimws(as.character(p)))
+  for (k in names(aa)) p <- gsub(k, aa[[k]], p, fixed = TRUE)
+  p
+}
+freq_exception_blocks <- function(gene, mut, hgvs_c) {
+  if (is.null(.freq_env$x)) {
+    f <- Sys.getenv("VARVIZ_FREQ_EXCEPTIONS_TSV", "data/vcep/frequency_exceptions_merged.tsv")
+    if (!nzchar(f)) stop("varviz.freq_exceptions is TRUE but VARVIZ_FREQ_EXCEPTIONS_TSV is unset")
+    x <- read.delim(f, colClasses = "character", quote = "")
+    x$p1 <- ifelse(nzchar(x$protein), .p_to_1(x$protein), "")
+    x$c  <- sub("^.*:", "", x$hgvs_published)
+    .freq_env$x <- x
+  }
+  x <- .freq_env$x[.freq_env$x$gene == gene, , drop = FALSE]
+  if (!nrow(x)) return(character(0))
+  vc <- if (length(hgvs_c) == 1 && !is.na(hgvs_c)) sub("^.*:", "", hgvs_c) else ""
+  hit <- (nzchar(x$p1) & x$p1 == .p_to_1(mut)) | (nzchar(vc) & x$c == vc)
+  unique(trimws(unlist(strsplit(x$blocks[hit], ";"))))
+}
+
 build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnomad_data,
                                  clinvar_data, pfam_data, uniprot_data, ccrs_data,
                                  af_cutoff = NULL, ac_cutoff = NULL,
@@ -4931,12 +5572,23 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
                                  allelic_het = 0.5,
                                  genetic_het = 1.0,
                                  penetrance = 1.0,
-                                 pop_size = 125748,
+                                 pop_size = 1614320,   # alleles: gnomAD v4 max AN, exomes 1,461,894 + genomes 152,426
                                  conf_interval = 0.95,
                                  clingen_disease_param = "",
                                  clingen_moi_param = "",
                                  consurf_file_name = "") {
   if (is.null(highlight_df) || nrow(highlight_df) == 0) return(NULL)
+  # Every caller routes through here, so this is the one place the skip is certain.
+  .nm <- non_missense_class(highlight_df$Mutation)
+  .syn <- !is.na(.nm)
+  if (any(.syn)) {
+    message("[VariantTable] skipped ", sum(.syn), " non-missense variant(s), not scored (",
+            paste(names(table(.nm)), table(.nm), collapse = ", "), "): ",
+            paste(utils::head(highlight_df$Mutation[.syn], 10), collapse = ", "),
+            if (sum(.syn) > 10) " ..." else "")
+    highlight_df <- highlight_df[!.syn, , drop = FALSE]
+    if (nrow(highlight_df) == 0) return(NULL)
+  }
   
   # Pre-compute density curves for gnomAD (blue) and ClinVar missense (red)
   # so we can look up values at each variant position
@@ -4949,7 +5601,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
   if (!is.null(gnomad_data) && nrow(gnomad_data) > 0) {
     prot_length <- max(gnomad_data$prot_pos, na.rm = TRUE)
     if (!is.null(ac_cutoff)) {
-      gd_above <- gnomad_data$prot_pos[gnomad_data$gnomad_allele_count > as.numeric(ac_cutoff)]
+      .ac_col <- if (isTRUE(getOption("varviz.freq_fix", FALSE)) && "both_ac" %in% names(gnomad_data))
+                   gnomad_data$both_ac else gnomad_data$gnomad_allele_count   # pooled AC matches the pooled-AN cutoff
+      gd_above <- gnomad_data$prot_pos[.ac_col > as.numeric(ac_cutoff)]
     } else {
       gd_above <- gnomad_data$prot_pos
     }
@@ -5028,13 +5682,20 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
   gevir_pct <- if (nrow(gevir_row) > 0 && !is.na(gevir_row$GeVIR_pct[1])) gevir_row$GeVIR_pct[1] else NA_real_
   message("[GeVIR] ", gene_name_for_api, " — GeVIR_pct=", if (!is.na(gevir_pct)) round(gevir_pct,1) else "NA")
 
-  # GeVIR_pct < 25 — gene is highly intolerant to missense variation in gnomAD
-  # This is population-genetics evidence independent of ClinVar, so enables PP2
-  # even when ClinVar has fewer than 3 P/LP entries
-  if (!is.na(gevir_pct) && gevir_pct < 25 && !pp2_applies) {
-    pp2_applies <- TRUE
-    message("[PP2] GeVIR_pct=", round(gevir_pct, 1), " < 25 -> PP2 enabled for ", gene_name_for_api)
-  }
+  # 2026-11-11 PP2 constraint gate (ClinGen SVI): the mechanism evidence above
+  # (ClinVar >=3 P/LP or ClinGen Definitive/Strong) is necessary but no longer
+  # sufficient. PP2 also requires gnomAD missense Z > 3.09, or GeVIR_pct < 10
+  # when Z is unavailable. Z is read from a local TSV (gene, mis_z) given by
+  # VARVIZ_MISZ_TSV. The old GeVIR<25 stand-alone trigger is removed.
+  .misz_tbl <- tryCatch(read.delim(Sys.getenv("VARVIZ_MISZ_TSV", "data/vcep/gnomad_v4_misz.tsv"), stringsAsFactors = FALSE),
+                        error = function(e) NULL)
+  mis_z <- if (!is.null(.misz_tbl)) suppressWarnings(as.numeric(
+             .misz_tbl$mis_z[match(gene_name_for_api, .misz_tbl$gene)])) else NA_real_
+  constraint_ok <- if (!is.na(mis_z)) mis_z > 3.09 else (!is.na(gevir_pct) && gevir_pct < 10)
+  message("[PP2] constraint gate ", gene_name_for_api, ": mis_z=", round(mis_z, 2),
+          " GeVIR_pct=", round(gevir_pct, 1), " mechanism=", pp2_applies,
+          " -> PP2 ", pp2_applies && constraint_ok)
+  pp2_applies <- pp2_applies && constraint_ok
 
   # BP1 gene-level flag — fires for missense variants in genes tolerant to missense
   # GeVIR_pct > 75 means the gene accumulates missense variants freely in gnomAD,
@@ -5050,12 +5711,17 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     mut <- as.character(highlight_df$Mutation[i])
     pos <- highlight_df$prot_pos[i]
     if (is.na(pos)) return(NULL)
+    # Position on the UniProt canonical isoform, for the layers numbered on it
+    # (AlphaFold, the AlphaMissense CSV, UniProt features, CCRS, MDS). Equal to
+    # pos unless a MANE map is loaded and covers this gene; -1 where the MANE
+    # residue has no counterpart in the canonical isoform, so nothing matches.
+    cpos <- canonical_pos(highlight_df$gene[1], pos, mut)
     
     # --- pLDDT ---
     plddt_val <- NA_real_
     plddt_cat <- ""
     if (!is.null(af_data) && nrow(af_data) > 0) {
-      idx <- which(af_data$residueNumber == pos)
+      idx <- which(af_data$residueNumber == cpos)
       if (length(idx) > 0) {
         plddt_val <- af_data$confidenceScore[idx[1]]
         plddt_cat <- as.character(af_data$confidenceCategory[idx[1]])
@@ -5066,7 +5732,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     af_mean_path <- NA_real_
     af_path_cat <- ""
     if (!is.null(mean_data) && nrow(mean_data) > 0) {
-      idx <- which(mean_data$Position == pos)
+      idx <- which(mean_data$Position == cpos)
       if (length(idx) > 0) {
         af_mean_path <- round(mean_data$mean_pathogenicity[idx[1]], 3)
         af_path_cat <- as.character(mean_data$category[idx[1]])
@@ -5081,6 +5747,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     if (!is.null(afs_data) && is.data.frame(afs_data) && nrow(afs_data) > 0 &&
         all(c("protein_variant", "am_pathogenicity") %in% colnames(afs_data))) {
       mut_1l <- tryCatch(sub("^p\\.", "", aa3to1(mut)), error = function(e) "")
+      if (cpos != pos) mut_1l <- sub("[0-9]+", cpos, mut_1l)   # canonical-numbered CSV
       if (nchar(mut_1l) > 0) {
         am_idx <- which(afs_data$protein_variant == mut_1l)
         if (length(am_idx) > 0) {
@@ -5102,6 +5769,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     gnomad_ac      <- NA_integer_
     gnomad_nhomalt <- NA_integer_   # homozygote count — used for BS2
     gnomad_match_type <- "absent"   # "exact", "position", or "absent"
+    gnomad_best <- NA_integer_      # matched gnomad_data row (freq_fix metrics)
     if (!is.null(gnomad_data) && nrow(gnomad_data) > 0) {
       # Parse ref and alt from user variant string (3-letter or 1-letter)
       mut_bare <- sub("^p\\.", "", as.character(mut))
@@ -5145,6 +5813,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         gnomad_af         <- signif(gnomad_data$gnomad_allele_freq[best], 4)
         gnomad_ac         <- gnomad_data$gnomad_allele_count[best]
         gnomad_match_type <- "exact"
+        gnomad_best <- best
         if ("exome_ac_hom" %in% colnames(gnomad_data))
           gnomad_nhomalt <- as.integer(gnomad_data$exome_ac_hom[best])
         message("[gnomAD] Exact match for ", mut, " at pos ", pos,
@@ -5157,6 +5826,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         gnomad_af         <- signif(gnomad_data$gnomad_allele_freq[best], 4)
         gnomad_ac         <- gnomad_data$gnomad_allele_count[best]
         gnomad_match_type <- "position"
+        gnomad_best <- best
         if ("exome_ac_hom" %in% colnames(gnomad_data))
           gnomad_nhomalt <- as.integer(gnomad_data$exome_ac_hom[best])
         message("[gnomAD] Position-only match for ", mut, " at pos ", pos,
@@ -5181,6 +5851,14 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     clinvar_vcv_pos <- ""   # position-filtered VCVs (only those matching exact codon)
     clinvar_trait <- ""  # disease / trait name
     clinvar_match_type <- ""  # "exact", "position", or ""
+    pm5_sig   <- ""   # different-AA missense at this codon (self-match fix)
+    ps1_sig   <- ""   # same AA, different c. change (varviz.ps1_nucleotide)
+    var_hgvs_c <- if ("hgvs_c" %in% colnames(highlight_df)) as.character(highlight_df$hgvs_c[i]) else ""
+    if (length(var_hgvs_c) != 1 || is.na(var_hgvs_c)) var_hgvs_c <- ""
+    pm5_stars <- ""
+    pm5_pool_idx <- integer(0)   # ClinVar rows behind pm5_sig (varviz.vcep_scope)
+    clinvar_self_idx <- integer(0)   # the variant's own (exact-match) ClinVar rows
+    own_cv <- list(tier = "", stars = NA_integer_, vcv = "")
     if (!is.null(clinvar_data) && nrow(clinvar_data) > 0) {
       # First: try exact amino acid match (same position AND same type AND same protein_change)
       # The user variant format is e.g. p.Cys29Trp — we need to match against ClinVar's protein_change or name
@@ -5218,6 +5896,31 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
           if (length(tr) > 0) tr[1] else ""
         } else ""
         clinvar_match_type <- "exact"
+        clinvar_self_idx <- exact_idx
+        # Self-match fix: the exact match may be the variant itself, so PM5 must be
+        # judged on the OTHER missense entries at this codon, not on this one.
+        pm5_pool <- setdiff(which(clinvar_data$prot_pos == pos), exact_idx)
+        if (length(pm5_pool) > 0 && "type" %in% colnames(clinvar_data))
+          pm5_pool <- pm5_pool[clinvar_data$type[pm5_pool] == "missense_variant"]
+        if (length(pm5_pool) > 0 && "name" %in% colnames(clinvar_data))
+          pm5_pool <- pm5_pool[grepl("[Pp]\\.[A-Z][a-z]{2}\\d+(?!(?:Ter|Ext|fs|\\*|=))[A-Z][a-z]{2}(?![A-Za-z*\\d])",
+                                     clinvar_data$name[pm5_pool], perl = TRUE)]
+        if (length(pm5_pool) > 0) {
+          pm5_pool_idx <- pm5_pool
+          pm5_sig   <- paste(unique(clinvar_data$ClinicalSignificance[pm5_pool]), collapse = "; ")
+          pm5_stars <- paste(unique(clinvar_data$clinvar_goldstar[pm5_pool]), collapse = ", ")
+        }
+        # True PS1: an exact-AA entry whose c. change differs from the variant's
+        # own, on the same transcript accession. The variant's own entry (same c.)
+        # and entries on other transcripts are never used.
+        if (isTRUE(getOption("varviz.ps1_nucleotide", FALSE)) && nzchar(var_hgvs_c)) {
+          .vc <- .split_hgvs_c(var_hgvs_c)
+          .ec <- lapply(clinvar_data$name[exact_idx], .split_hgvs_c)
+          .other <- vapply(.ec, function(e) !is.na(.vc[1]) && !is.na(e[1]) &&
+                             e[1] == .vc[1] && e[2] != .vc[2], logical(1))
+          if (any(.other))
+            ps1_sig <- paste(unique(clinvar_data$ClinicalSignificance[exact_idx][.other]), collapse = "; ")
+        }
       } else {
         # No exact match — fall back to same-position variants (could be different AA change)
         pos_idx <- which(clinvar_data$prot_pos == pos)
@@ -5275,6 +5978,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
               if (length(tr) > 0) tr[1] else ""
             } else ""
             clinvar_match_type <- "position"
+            pm5_pool_idx <- use_idx
+            pm5_sig   <- clinvar_sig
+            pm5_stars <- clinvar_stars
           }
           # If use_idx is empty (no missense at this codon), all clinvar fields remain ""
           # and clinvar_match_type stays "" — PM5 will not fire
@@ -5295,7 +6001,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         if (!is.null(ft_df) && is.data.frame(ft_df) && nrow(ft_df) > 0 &&
             "start" %in% colnames(ft_df) && "end" %in% colnames(ft_df)) {
           hits <- ft_df[!is.na(ft_df$start) & !is.na(ft_df$end) & 
-                         ft_df$start <= pos & ft_df$end >= pos, , drop = FALSE]
+                         ft_df$start <= cpos & ft_df$end >= cpos, , drop = FALSE]
           if (nrow(hits) > 0 && "description" %in% colnames(hits)) {
             descs <- unique(hits$description[!is.na(hits$description) & nchar(hits$description) > 0])
             if (length(descs) > 0) {
@@ -5309,7 +6015,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     if (nchar(domain) == 0 && !is.null(uniprot_data) && is.data.frame(uniprot_data) && nrow(uniprot_data) > 0) {
       dom_rows <- uniprot_data[uniprot_data$type == "domain" & 
                                  !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                 uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                 uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
       if (nrow(dom_rows) > 0) {
         domain <- paste(unique(dom_rows$description), collapse = "; ")
       }
@@ -5321,7 +6027,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       # Transmembrane helix
       tm_rows <- uniprot_data[uniprot_data$type == "transmem" & 
                                 !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
       if (nrow(tm_rows) > 0) {
         tm_desc <- if ("description" %in% colnames(tm_rows) && any(!is.na(tm_rows$description) & nchar(tm_rows$description) > 0)) {
           paste("TM:", unique(tm_rows$description[!is.na(tm_rows$description) & nchar(tm_rows$description) > 0]))
@@ -5331,7 +6037,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       # Topological domain (extracellular, cytoplasmic, etc.)
       td_rows <- uniprot_data[uniprot_data$type == "topo_dom" & 
                                 !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
       if (nrow(td_rows) > 0) {
         td_desc <- if ("description" %in% colnames(td_rows) && any(!is.na(td_rows$description) & nchar(td_rows$description) > 0)) {
           paste(unique(td_rows$description[!is.na(td_rows$description) & nchar(td_rows$description) > 0]))
@@ -5341,7 +6047,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     }
     
     # --- CCRS (is position in a constrained region?) ---
-    ccrs_info <- lookup_ccrs_at_position(highlight_df$gene[1], pos)
+    ccrs_info <- lookup_ccrs_at_position(highlight_df$gene[1], cpos)
     in_ccrs <- if (ccrs_info$in_ccrs) {
       paste0("Yes (", ccrs_info$percentile, "th)")
     } else if (!is.na(ccrs_info$percentile)) {
@@ -5361,7 +6067,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       ptm_types <- c("mod_res", "lipid", "carbohyd", "crosslnk", "disulfid")
       ptm_rows <- uniprot_data[uniprot_data$type %in% ptm_types &
                                 !is.na(uniprot_data$start) &
-                                uniprot_data$start == pos, , drop = FALSE]
+                                uniprot_data$start == cpos, , drop = FALSE]
       if (nrow(ptm_rows) > 0) {
         if ("description" %in% colnames(ptm_rows)) {
           ptm_info <- paste(unique(na.omit(ptm_rows$description)), collapse = "; ")
@@ -5389,7 +6095,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
           ptm_acmg     <- "PP_PTM"
           ptm_strength <- "Moderate functional site"
         }
-        message("[PTM] Position ", pos, ": ", ptm_info, " | ACMG proxy: ", ptm_acmg)
+        message("[PTM] Position ", cpos, ": ", ptm_info, " | ACMG proxy: ", ptm_acmg)
       }
     }
 
@@ -5406,9 +6112,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     uniprot_site_desc  <- ""
     uniprot_mutagen    <- ""
     if (!is.null(uniprot_data) && is.data.frame(uniprot_data) && nrow(uniprot_data) > 0 &&
-        all(c("type", "start", "end") %in% colnames(uniprot_data)) && !is.na(pos)) {
+        all(c("type", "start", "end") %in% colnames(uniprot_data)) && !is.na(cpos)) {
       at_pos <- !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                pos >= uniprot_data$start & pos <= uniprot_data$end
+                cpos >= uniprot_data$start & cpos <= uniprot_data$end
       desc_of <- function(rows) {
         d <- if ("description" %in% colnames(rows)) rows$description else character(0)
         d <- unique(d[!is.na(d) & nzchar(d)])
@@ -5474,6 +6180,8 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       dens_dominant <- "blue"
     }
     
+    if (isTRUE(getOption("varviz.freq_fix", FALSE)) && !is.na(gnomad_best) &&
+        "both_ac" %in% names(gnomad_data)) gnomad_ac <- gnomad_data$both_ac[gnomad_best]
     # --- gnomAD filter status: is this position above or below the AC/AF cutoff? ---
     gnomad_filter <- "absent"
     if (!is.na(gnomad_af) && gnomad_match_type != "absent") {
@@ -5727,8 +6435,58 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
 
     ba1_fires <- !is.na(gnomad_af) && gnomad_af > ba1_thresh
     bs1_fires <- !is.na(gnomad_af) && gnomad_af > bs1_thresh
-    bs2_fires <- ba1_fires ||
-                 (!is.na(gnomad_nhomalt) && gnomad_nhomalt > 0)
+    pm2_fires <- is.na(gnomad_af) || gnomad_af < pm2_thresh
+    bs1_sup_fires <- FALSE
+    freq_basis_val <- "exome AF"; freq_af_val <- gnomad_af; freq_faf_val <- NA_real_   # card display
+    if (isTRUE(getOption("varviz.freq_fix", FALSE))) {
+      .fq <- freq_metrics(gnomad_data, gnomad_best)
+      .fr <- freq_rules_for(gene_name_for_api)
+      # Defaults first; a panel rule then replaces each criterion it defines (1.2.19: a panel
+      # that gives no numeric rule for a criterion leaves that criterion on the default).
+      if (inh_mode == "biallelic" && !is.null(af_cutoff) && !is.na(af_cutoff) && as.numeric(af_cutoff) > 0) {
+        pm2_thresh <- as.numeric(af_cutoff)
+        # BS1 at af_cutoff (option 2) misfires on founder/common recessive pathogenic
+        # alleles when af_cutoff comes from generic hetA/prevalence (ACADM K329E,
+        # CYP24A1 R396W, SERPINA1 E366K; eRepo ADA R211C). Default keeps BS1 at 5 %.
+        if (isTRUE(getOption("varviz.freq_bs1_cutoff", FALSE))) bs1_thresh <- as.numeric(af_cutoff)
+      }
+      .bm <- if (.fq$has_grp) .fq$faf2000 else .fq$af
+      .has <- function(crit) !is.null(.fr) && any(.fr$criterion == crit)
+      ba1_fires <- if (.has("BA1")) freq_rule_hit(.fr, "BA1", .fq) else .bm > ba1_thresh
+      bs1_fires <- if (.has("BS1")) freq_rule_hit(.fr, "BS1", .fq) else .bm > bs1_thresh
+      bs1_sup_fires <- !bs1_fires && .has("BS1_supporting") && freq_rule_hit(.fr, "BS1_supporting", .fq)
+      # rare overall but common in one group: not PM2
+      pm2_fires <- !ba1_fires && !bs1_fires &&
+        (if (.has("PM2")) freq_rule_hit(.fr, "PM2", .fq) else .fq$af < pm2_thresh)
+      freq_basis_val <- if (is.null(.fr)) paste0("default; AF ", .fq$af_src, ", BA1/BS1 on grpmax FAF") else
+                          paste0("VCEP ", .fr$spec_id[1], " rules",
+                                 if (length(.d <- setdiff(c("BA1", "BS1", "PM2"), .fr$criterion))) paste0(" (default ", paste(.d, collapse = "/"), ")") else "",
+                                 "; AF ", .fq$af_src)
+      freq_af_val <- .fq$af; freq_faf_val <- .fq$faf2000
+      message("[freq_fix] ", gene_name_for_api, " ", mut, ": AF(", .fq$af_src, ")=", signif(.fq$af, 3),
+              " AC=", .fq$ac, " grpmaxFAF=", signif(.fq$faf2000, 3),
+              " rules=", if (is.null(.fr)) "default" else "VCEP",
+              " -> BA1=", ba1_fires, " BS1=", bs1_fires, " PM2=", pm2_fires)
+    }
+    bs2_block <- FALSE
+    if (isTRUE(getOption("varviz.freq_exceptions", FALSE))) {
+      .blk <- freq_exception_blocks(gene_name_for_api, mut, var_hgvs_c)
+      if (length(.blk)) {
+        message("[freq_exc] ", gene_name_for_api, " ", mut, ": blocks ", paste(.blk, collapse = ","))
+        freq_basis_val <- paste0(freq_basis_val, "; ClinGen exception blocks ", paste(.blk, collapse = "/"))
+        if ("BA1" %in% .blk) ba1_fires <- FALSE
+        # A BA1 exception is a variant too common for BA1 yet not benign; it exceeds
+        # BS1 by the same margin, so the BA1 exception blocks BS1 as well.
+        if (any(c("BA1", "BS1") %in% .blk)) { bs1_fires <- FALSE; bs1_sup_fires <- FALSE }
+        bs2_block <- "BS2" %in% .blk
+      }
+    }
+    if (isTRUE(attr(gnomad_data, "fetch_failed"))) {   # gnomAD lookup failed: frequency unknown, not absent
+      pm2_fires <- FALSE
+      freq_basis_val <- "gnomAD unavailable (lookup failed); PM2 not assessed"
+    }
+    bs2_fires <- !bs2_block && (ba1_fires ||
+                 (!is.na(gnomad_nhomalt) && gnomad_nhomalt > 0))
 
     # PM1: Mutational hotspot / functional constraint
     # Three-pathway approach addressing both over- and under-firing:
@@ -5834,15 +6592,18 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       #                 PM1_strong carries no clinical annotation, so it survives
       #                 strip_clinvar_tags() intact.
       mds_val <- NA_real_
-      if (!is.null(MDS_TABLE) &&
-          isTRUE(getOption("varviz.mds_pm1", getOption("varviz.dolphin_pm1", TRUE)))) {
+      # With varviz.mds_pm1 = FALSE the score is still looked up, so "no Pfam
+      # alignment at this residue" stays known to the hotspot rule below; MDS just
+      # contributes no PM1 (1.2.18: switching MDS off used to switch that rule off too).
+      mds_on <- isTRUE(getOption("varviz.mds_pm1", getOption("varviz.dolphin_pm1", TRUE)))
+      if (!is.null(MDS_TABLE)) {
         aa <- tryCatch(sub("^p\\.", "", aa3to1(mut)), error = function(e) "")
         m  <- regmatches(aa, regexec("^([A-Z])([0-9]+)([A-Z])$", aa))[[1]]
         wt_aa <- if (length(m) == 4) m[2] else NA_character_
         mt_aa <- if (length(m) == 4) m[4] else NA_character_
         if (nzchar(mds_entry_name) && !is.na(pos) && !is.na(wt_aa)) {
           mds_val <- tryCatch(
-            pssm_delta(MDS_TABLE, mds_entry_name, pos, wt_aa, mt_aa)$delta,
+            pssm_delta(MDS_TABLE, mds_entry_name, cpos, wt_aa, mt_aa)$delta,
             error = function(e) NA_real_)
         }
 
@@ -5854,12 +6615,12 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         base_hit <- intersect(PM1_TAGS, acmg_tags)
         base_pts <- if (length(base_hit)) pm1_pts(base_hit[1]) else 0L
 
-        # MDS <= -4 is Moderate (+2, LR+ 5.4). With the exploratory tier on,
-        # MDS <= -12 is Strong (+4, LR+ 39.0); everything between stays
+        # MDS <= -4 is Moderate (+2, LR+ 4.9). With the exploratory tier on,
+        # MDS <= -12 is Strong (+4, LR+ 23.9); everything between stays
         # Moderate. OFF by default: options(varviz.mds_tiered = TRUE) enables it.
         mds_tiered <- isTRUE(getOption("varviz.mds_tiered", FALSE))
         mds_pts <- 0L
-        if (!is.na(mds_val) && mds_val <= MDS_PM1_THRESHOLD) {
+        if (mds_on && !is.na(mds_val) && mds_val <= MDS_PM1_THRESHOLD) {
           mds_pts <- if (mds_tiered && mds_val <= MDS_PM1_STRONG_THRESHOLD) 4L else 2L
         }
 
@@ -5884,7 +6645,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
                           base_pts, mds_pts, new_pts))
 
           mds_tier_txt <- if (mds_tiered && mds_val <= MDS_PM1_STRONG_THRESHOLD)
-                            "strong tier, LR+ 39.0" else "moderate tier, LR+ 5.4"
+                            "strong tier, LR+ 23.9" else "moderate tier, LR+ 4.9"
           base_txt <- if (base_pts > 0L)
                         paste0(pm1_base_label(sub("\\+mds$", "", pm1_pathway_val)), " (+", base_pts, ")")
                       else ""
@@ -5922,13 +6683,48 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     # A variant can be in a ClinVar hotspot regardless of population frequency.
     if (!bs1_fires && !is.null(clinvar_data) && nrow(clinvar_data) > 0 &&
         "prot_pos" %in% colnames(clinvar_data) && !is.na(pos)) {
-      win_idx <- which(abs(clinvar_data$prot_pos - pos) <= 15)
+      # Self-match fix, neighbourhood: the variant's own ClinVar record is left out of
+      # the +/-15 aa count and of the hotspot profile (leave-one-out), so its own
+      # assertion cannot help earn PM1. options(varviz.pm1_nbhd_self = TRUE) restores
+      # the pre-1.2.9 count that included it.
+      .nb_noself <- length(clinvar_self_idx) > 0 && !isTRUE(getOption("varviz.pm1_nbhd_self", FALSE))
+      .cv_nb <- if (.nb_noself) clinvar_data[-clinvar_self_idx, , drop = FALSE] else clinvar_data
+      # Only missense P/LP records count in the window and hotspot profile (the P/LP
+      # arm also holds truncating and other non-missense records, typed
+      # "lof_variant"). options(varviz.pm1_nbhd_missense = FALSE) restores the
+      # pre-1.2.20 count of every P/LP record.
+      .nb_mis <- isTRUE(getOption("varviz.pm1_nbhd_missense", TRUE)) && "type" %in% names(.cv_nb)
+      if (.nb_mis) .cv_nb <- .cv_nb[.cv_nb$type %in% "missense_variant", , drop = FALSE]
+      win_idx <- which(abs(.cv_nb$prot_pos - pos) <= pm1_nbhd_w())
       if (length(win_idx) > 0) {
-        win_sig <- clinvar_data$ClinicalSignificance[win_idx]
+        win_sig <- .cv_nb$ClinicalSignificance[win_idx]
         n_path_win <- sum(grepl("pathogenic", win_sig, ignore.case=TRUE) &
                          !grepl("conflicting|uncertain|benign", win_sig, ignore.case=TRUE), na.rm=TRUE)
         n_benign_win <- sum(grepl("benign", win_sig, ignore.case=TRUE) &
                            !grepl("pathogenic|conflicting", win_sig, ignore.case=TRUE), na.rm=TRUE)
+        # clinvar_data is the P/LP arm only, so the count above is always 0 and the
+        # 75% ratio gate never bites. Count B/LB from the benign arm, leaving out the
+        # variant's own record when leave-one-out is on.
+        # options(varviz.pm1_nbhd_benign = FALSE) restores the pre-1.2.11 count.
+        if (isTRUE(getOption("varviz.pm1_nbhd_benign", TRUE))) {
+          .bn_nb <- tryCatch(extract_clinvar(gene_name_for_api, "benign"), error = function(e) NULL)
+          if (!is.null(.bn_nb) && nrow(.bn_nb) > 0 &&
+              all(c("prot_pos", "ClinicalSignificance") %in% names(.bn_nb))) {
+            # Missense only: the benign arm is mostly synonymous records (type
+            # "lof_variant" = every non-missense), which say nothing about whether
+            # the region tolerates amino-acid change.
+            .bw <- abs(.bn_nb$prot_pos - pos) <= pm1_nbhd_w() &
+                   (if ("type" %in% names(.bn_nb)) .bn_nb$type %in% "missense_variant" else TRUE)
+            if (.nb_noself && "name" %in% names(.bn_nb)) {
+              .forms <- unique(gsub("^p\\.", "", c(mut, aa1to3(mut), aa3to1(mut))))
+              .bw <- .bw & !(.bn_nb$prot_pos == pos & Reduce(`|`, lapply(.forms, function(f)
+                       grepl(paste0("p.", f, ")"), .bn_nb$name, fixed = TRUE))))
+            }
+            .bs <- .bn_nb$ClinicalSignificance[which(.bw)]
+            n_benign_win <- n_benign_win + sum(grepl("benign", .bs, ignore.case = TRUE) &
+                              !grepl("pathogenic|conflicting", .bs, ignore.case = TRUE), na.rm = TRUE)
+          }
+        }
         ratio_ok <- n_benign_win == 0 || (n_path_win / (n_path_win + n_benign_win)) >= 0.75
         # Roles split by the correction each needs:
         #   Standalone PM1 fire  -> original +/-15 count (recall floor). A dense
@@ -5943,7 +6739,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
         L_gene <- suppressWarnings(as.integer(gene_data$mane_prot_len[gene_data$gene_name == gene_name_for_api][1]))
         if (is.na(L_gene) || L_gene < 1)
           L_gene <- suppressWarnings(max(c(clinvar_data$prot_pos, gnomad_data$prot_pos, pos), na.rm = TRUE))
-        hs_profile <- clinvar_hotspot_profile(gene_name_for_api, clinvar_data, gnomad_data, L_gene, af_cutoff)
+        hs_profile <- clinvar_hotspot_profile(paste0(if (.nb_noself) paste0(gene_name_for_api, "#loo", pos) else gene_name_for_api,
+                                                     if (.nb_mis) "#mis" else ""),
+                                              .cv_nb, gnomad_data, L_gene, af_cutoff)   # cache key per left-out position
         ps_fires <- if (!is.null(hs_profile) && pos >= 1 && pos <= length(hs_profile)) {
           isTRUE(hs_profile[pos])
         } else {
@@ -5975,9 +6773,20 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
             acmg_tags <- acmg_tags[!acmg_tags %in% "PM1"]
             acmg_tags <- c(acmg_tags, "PM1_strong")
             message("[PM1] Neighborhood \u00b115aa PS-significant upgrade to PM1_strong: ", n_path_win, " P/LP, ", n_benign_win, " B/LB")
-          } else if (!has_pm1_mod) {
-            # no domain/CCRS hit but neighborhood is dense — fire moderate PM1
-            acmg_tags <- c(acmg_tags, "PM1")
+          } else if (!has_pm1_mod &&
+                     !(identical(getOption("varviz.pm1_hotspot_alone", "supp_nopfam"), "ps") && !ps_fires)) {
+            # no domain/CCRS hit but neighborhood is dense — the hotspot originates PM1.
+            # 1.2.17: Supporting where the residue has no Pfam column for MDS to score
+            # ("mds_unavailable"), Moderate where MDS scored the change and found it
+            # tolerated. Outside scored domains the hotspot point tracked neither
+            # constraint nor functional-assay results.
+            # options(varviz.pm1_hotspot_alone): "supp_nopfam" when unset; "count" is the
+            # pre-1.2.17 rule (always Moderate); "ps" also requires the
+            # permutation-significant profile.
+            acmg_tags <- c(acmg_tags, if (identical(getOption("varviz.pm1_hotspot_alone", "supp_nopfam"), "supp_nopfam") &&
+                                          identical(pm1_pathway_val, "mds_unavailable")) "PM1_supporting" else "PM1")
+            pm1_deriv_val <- if ("PM1_supporting" %in% acmg_tags)
+              "ClinVar pathogenic hotspot, no Pfam alignment at this residue = 1 point" else "ClinVar pathogenic hotspot = 2 points"
             pm1_pathway_val <- "clinvar_hotspot"
             message("[PM1] Neighborhood \u00b115aa fires PM1: ", n_path_win, " P/LP, ", n_benign_win, " B/LB")
           }
@@ -5987,7 +6796,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     }
 
     # PM2: Absent or extremely low frequency
-    if (is.na(gnomad_af) || gnomad_af < pm2_thresh) {
+    if (pm2_fires) {
       acmg_tags <- c(acmg_tags, "PM2")
     }
 
@@ -6051,46 +6860,82 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     clinvar_reports_pathogenic <- FALSE
     clinvar_reports_benign     <- FALSE
 
-    if (!bs1_fires && nchar(clinvar_sig) > 0 &&
-        grepl("pathogenic", clinvar_sig, ignore.case = TRUE) &&
-        !grepl("conflicting|uncertain", clinvar_sig, ignore.case = TRUE)) {
+    .cv_path <- function(sig) nchar(sig) > 0 &&
+      grepl("pathogenic", sig, ignore.case = TRUE) &&
+      !grepl("conflicting|uncertain", sig, ignore.case = TRUE)
 
-      is_path_only <- grepl("^[Pp]athogenic", clinvar_sig) &&
-                      !grepl("likely", clinvar_sig, ignore.case = TRUE) &&
-                      !grepl("benign", clinvar_sig, ignore.case = TRUE)
-      is_lp        <- grepl("likely pathogenic", clinvar_sig, ignore.case = TRUE) &&
-                      !grepl("benign", clinvar_sig, ignore.case = TRUE)
+    # PS1: not awarded from an exact amino-acid match. PS1 means a DIFFERENT
+    # nucleotide change producing the same amino acid; with protein-only input
+    # the exact match cannot be distinguished from the variant's own record, so
+    # awarding PS1 here scored the answer back to itself (eRepo 302/302
+    # exact matches were self-matches, 2026-11-16).
+    # PP5 (opt-in): the variant's own ClinVar P/LP entry, 1 point.
+    if (isTRUE(getOption("varviz.pp5_self", FALSE)) && !bs1_fires &&
+        clinvar_match_type == "exact" && .cv_path(clinvar_sig) &&
+        !grepl("benign", clinvar_sig, ignore.case = TRUE)) {
+      acmg_tags <- c(acmg_tags, "PP5")
+    }
 
-      # ClinVar review status gates how much the reference assertion is worth.
-      # A 0-star "no assertion criteria" submission is not the same evidence as a
-      # 3-star expert-panel review, so both PS1 and PM5 are star-weighted rather
-      # than flat. Populated for exact and position matches alike (see ~4371/4420).
-      stars_n <- suppressWarnings(as.integer(clinvar_stars))
-      # PM5 spans Supporting to Moderate: >=2 stars keeps the full Moderate weight,
-      # anything weaker (1, 0, or unparseable) drops to Supporting.
-      pm5_tag <- if (!is.na(stars_n) && stars_n >= 2) "PM5" else "PM5_supporting"
+    # True PS1 (varviz.ps1_nucleotide): Pathogenic reference -> PS1, LP -> PS1_moderate.
+    if (!bs1_fires && .cv_path(ps1_sig) && !grepl("benign", ps1_sig, ignore.case = TRUE)) {
+      .refs <- trimws(strsplit(ps1_sig, ";")[[1]])
+      acmg_tags <- c(acmg_tags, if (any(grepl("^Pathogenic", .refs))) "PS1" else "PS1_moderate")
+      ps1_fired <- TRUE
+    }
 
-      if (clinvar_match_type == "exact") {
-        if (is_path_only) {
-          # Same AA change, established Pathogenic → PS1 star-weighted
-          ps1_tag <- if (!is.na(stars_n) && stars_n >= 2) "PS1" else
-                     if (!is.na(stars_n) && stars_n == 1) "PS1_moderate" else "PS1_supporting"
-          acmg_tags <- c(acmg_tags, ps1_tag)
-          ps1_fired <- TRUE
-        } else if (is_lp) {
-          # Same AA change but only Likely Pathogenic in ClinVar → downgrade to PM5
-          # (LP is not "established" per Richards 2015 PS1 criteria)
-          acmg_tags <- c(acmg_tags, pm5_tag)
-          pm5_fired <- TRUE
-        }
-      } else if (clinvar_match_type == "position" && !ps1_fired) {
-        # Different AA change at same codon, established P or LP → PM5
-        # (PS1 requires identical AA change, so this cannot be PS1)
-        if (is_path_only || is_lp) {
-          acmg_tags <- c(acmg_tags, pm5_tag)
-          pm5_fired <- TRUE
-        }
+    # Own ClinVar record, >= 1 star, P/LP, no conflict -> PS1 (Pathogenic) or
+    # PS1_moderate (LP) in Pass-Full (options(varviz.ps1_own_record)). B/LB own
+    # records add no points (BP6 is retired); >= 2 stars is also reported as the
+    # established call at card/export level. Withheld in Pass-Blind like any PS1.
+    if (clinvar_match_type == "exact") own_cv <- own_clinvar(clinvar_data, clinvar_self_idx)
+    # The per-variant ClinVar table is the P/LP arm only, so a Benign/LB own record
+    # is looked up in the benign arm. Reporting only: B/LB own records score nothing.
+    if (!nzchar(own_cv$tier) && isTRUE(getOption("varviz.clinvar_established", FALSE))) {
+      .bn <- tryCatch(extract_clinvar(gene_name_for_api, "benign"), error = function(e) NULL)
+      if (!is.null(.bn) && nrow(.bn) > 0 && all(c("name", "prot_pos") %in% names(.bn))) {
+        .forms <- unique(gsub("^p\\.", "", c(mut, aa1to3(mut), aa3to1(mut))))
+        .bi <- which(.bn$prot_pos == pos & Reduce(`|`, lapply(.forms, function(f)
+                 grepl(paste0("p.", f, ")"), .bn$name, fixed = TRUE))))
+        if (length(.bi)) own_cv <- own_clinvar(.bn, .bi)
       }
+    }
+    if (isTRUE(getOption("varviz.ps1_own_record", FALSE)) && !bs1_fires && !ps1_fired &&
+        !is.na(own_cv$stars) && own_cv$stars >= 1L &&
+        own_cv$tier %in% c("Pathogenic", "Likely Pathogenic")) {
+      acmg_tags <- c(acmg_tags, if (own_cv$tier == "Pathogenic") "PS1" else "PS1_moderate")
+      ps1_fired <- TRUE
+      message("[PS1] own ClinVar record (", own_cv$tier, ", ", own_cv$stars, " star) for ", mut)
+    }
+
+    # PM5: a DIFFERENT missense at the same codon is P/LP in ClinVar,
+    # star-weighted (>=2 stars Moderate, else Supporting). Not with PS1.
+    # 1.2.15: Grantham gate. Applied by vcep_scope() only in genes whose ClinGen VCEP
+    # specifies it (TP53, GCK). options(varviz.pm5_grantham = TRUE) extends it to every
+    # gene: only references no more different from wild type than this variant count.
+    # OFF when unset: against ClinGen expert classifications the all-gene gate removed
+    # 515 correct P/LP calls for 150 incorrect ones.
+    # pm5_pool_idx stays unfiltered: vcep_scope() applies each VCEP's own form.
+    .p5_sig <- pm5_sig; .p5_stars <- pm5_stars; .keep <- pm5_pool_idx
+    if (isTRUE(getOption("varviz.pm5_grantham", FALSE)) && length(pm5_pool_idx)) {
+      .keep <- pm5_pool_idx[pm5_grantham_keep(mut, clinvar_data$name[pm5_pool_idx])]
+      .p5_sig   <- paste(unique(clinvar_data$ClinicalSignificance[.keep]), collapse = "; ")
+      .p5_stars <- paste(unique(clinvar_data$clinvar_goldstar[.keep]), collapse = ", ")
+    }
+    if (!bs1_fires && !ps1_fired && .cv_path(.p5_sig) &&
+        (grepl("^[Pp]athogenic", .p5_sig) || grepl("likely pathogenic", .p5_sig, ignore.case = TRUE))) {
+      # 1.2.15: strength from the highest-star P/LP reference kept, not the pasted string.
+      stars_n <- if (length(.keep)) pm5_max_star(clinvar_data$ClinicalSignificance[.keep],
+                                                 clinvar_data$clinvar_goldstar[.keep])
+                 else suppressWarnings(as.integer(.p5_stars))
+      # varviz.pm5_min_star: stars the best reference needs for Moderate. 2 when unset.
+      # No panel row: a Likely Pathogenic reference gives Supporting at most (the
+      # 2015 text names a pathogenic reference); Moderate needs a Pathogenic one.
+      .p5r <- if (length(.keep)) pm5_panel_rule(gene_name_for_api) else NULL
+      if (is.null(.p5r)) .p5r <- list(lp_reference = "supporting", pm5_missense = "yes", spec_id = "default")
+      .p5t <- pm5_tag(clinvar_data$ClinicalSignificance[.keep], clinvar_data$clinvar_goldstar[.keep],
+                      .p5r, getOption("varviz.pm5_min_star", 2L))
+      if (!is.na(.p5t)) { acmg_tags <- c(acmg_tags, .p5t); pm5_fired <- TRUE }
+      else message("[PM5] ", gene_name_for_api, " ", mut, ": withheld by panel rule (", .p5r$spec_id, ")")
     }
 
     # PP5 was retired by the ClinGen SVI in 2018 and scores nothing, so the tag
@@ -6155,12 +7000,18 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       acmg_tags <<- unique(c(acmg_tags[!grepl("^PP3", acmg_tags)], tag))
     }
 
+    .revel_only <- isTRUE(getOption("varviz.pp3_revel_only", FALSE))
     # 1. REVEL — best single calibrated predictor (Pejaver 2022 Table 2)
     if (!is.na(revel_sc)) {
       if      (revel_sc >= 0.932) add_pp3("4")
       else if (revel_sc >= 0.879) add_pp3("3")
       else if (revel_sc >= 0.773) add_pp3("2")
       else if (revel_sc >= 0.644) add_pp3("1")
+    }
+    # REVEL-only mode: CADD only when REVEL is missing (Pejaver 2022 Table 2:
+    # Moderate >= 28.1, Supporting [25.3, 28.1); no Strong interval).
+    if (.revel_only && is.na(revel_sc) && !is.na(cadd_sc)) {
+      if (cadd_sc >= 28.1) add_pp3("2") else if (cadd_sc >= 25.3) add_pp3("1")
     }
 
     # 2. MetaSVM / MetaLR / MetaRNN — consensus meta-predictors
@@ -6183,55 +7034,46 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     calibrated_sc <- isTRUE((!is.na(revel_sc) && revel_sc >= 0.644) ||
                              (!is.na(cadd_sc)  && cadd_sc  >= 28.1))
     .meta_ok <- !identical(getOption("varviz.pp3_meta_consensus", TRUE), FALSE)
-    if      (.meta_ok && meta_dam >= 2 && calibrated_sc  && pp3_level(acmg_tags) < 2L) add_pp3("2") else if (meta_dam >= 1                   && pp3_level(acmg_tags) < 1L) add_pp3("1")
+    if (.revel_only) NULL else if (.meta_ok && meta_dam >= 2 && calibrated_sc  && pp3_level(acmg_tags) < 2L) add_pp3("2") else if (meta_dam >= 1                   && pp3_level(acmg_tags) < 1L) add_pp3("1")
 
     # 3. CADD (Pejaver 2022: ≥ 28.1 = supporting; ≥ 35 = moderate)
-    if (!is.na(cadd_sc)) {
-      if      (cadd_sc >= 35   && pp3_level(acmg_tags) < 2L) add_pp3("2") else if (cadd_sc >= 28.1 && pp3_level(acmg_tags) < 1L) add_pp3("1")
+    if (!.revel_only && !is.na(cadd_sc)) {
+      # options(varviz.cadd_pejaver = TRUE): Pejaver 2022 Table 2 intervals
+      # (Moderate >= 28.1, Supporting [25.3, 28.1), no Strong) in place of 35 / 28.1.
+      .cmod <- if (isTRUE(getOption("varviz.cadd_pejaver", FALSE))) 28.1 else 35
+      .csup <- if (isTRUE(getOption("varviz.cadd_pejaver", FALSE))) 25.3 else 28.1
+      if      (cadd_sc >= .cmod && pp3_level(acmg_tags) < 2L) add_pp3("2") else if (cadd_sc >= .csup && pp3_level(acmg_tags) < 1L) add_pp3("1")
     }
 
     # 4. DANN (≥ 0.96 = supporting)
-    if (!is.na(dann_sc) && dann_sc >= 0.96 && pp3_level(acmg_tags) < 1L) add_pp3("1")
+    if (!.revel_only && !is.na(dann_sc) && dann_sc >= 0.96 && pp3_level(acmg_tags) < 1L) add_pp3("1")
 
     # 5. AlphaMissense.
-    # Default (varviz.am_calibrated = FALSE): the developer threshold of 0.564
-    # awards PP3 at supporting. Bergquist et al. 2025 (Genet Med 27:101402,
-    # ClinGen SVI Working Group) calibrated AlphaMissense by the same local
-    # posterior method as Pejaver 2022 and report that 0.564 does not reach the
-    # supporting level for pathogenicity or benignity: it falls inside their
-    # indeterminate interval of 0.170-0.791. Their calibrated intervals are
-    # supporting 0.792-0.905, moderate 0.906-0.971, +3 0.972-0.989, strong >=0.990.
+    # Bergquist et al. 2025 (Genet Med 27:101402, ClinGen SVI Working Group)
+    # calibrated AlphaMissense by the same local posterior method as Pejaver 2022.
+    # Their intervals are supporting 0.792-0.905, moderate 0.906-0.971,
+    # +3 0.972-0.989, strong >=0.990; the developer threshold of 0.564 falls
+    # inside their indeterminate interval of 0.170-0.791.
     #
-    # Measured over the 54,454-variant benchmark, adopting the calibration moves
-    # 20.26% of Pass-Full calls and almost all of them upward: 8,153 variants
-    # reach PP3_strong. The rise is not the thresholds alone. The uncalibrated
-    # branch below fires only at pp3_level < 1, so AlphaMissense could never do
-    # more than break a tie no other tool had settled; the calibrated ladder
-    # tests against each rung and so can raise a level REVEL already set.
+    # Default (varviz.am_hybrid = TRUE): the calibrated thresholds with a
+    # corroboration requirement.
+    #   - No other tool has given PP3: AlphaMissense awards supporting only, at
+    #     AM_PP3_SUPPORTING (0.792; option varviz.am_pp3_supporting).
+    #   - Another tool has given PP3: the calibrated rungs at moderate and above
+    #     may raise that level. A raise that carries the variant into Pathogenic
+    #     is undone later (varviz.am_cap_pathogenic).
+    # The requirement exists because the calibrated ladder applied alone fires
+    # mostly where AlphaMissense is the only tool with a score, on variants
+    # ClinVar has never reviewed, so its added calls cannot be checked.
     #
-    # varviz.am_no_override restores the old precedence — AlphaMissense speaks
-    # only when no other tool has given PP3 — while keeping the calibrated
-    # thresholds. The difference between the two is the override's contribution,
-    # which is otherwise inseparable from the calibration's.
-    # varviz.am_hybrid keeps only the half of the calibration that pays. Scored
-    # on Pass-Blind against ClinVar labels, which that pass withholds and so can
-    # serve as independent truth, the two halves behave very differently:
-    #
-    #   calibrated thresholds alone   14,740 retagged  ->  +2 true positives
-    #   raising a level another tool set  1,501 retagged  ->  +55 true positives
-    #
-    # The productive case is agreement, but stronger: another tool has already
-    # called the variant damaging and AlphaMissense is more confident than it.
-    # The unproductive case is disagreement, where REVEL gives nothing and
-    # AlphaMissense is confident alone; that fires on 14,740 variants, adds two
-    # verifiable true positives, and accounts for the whole +10.6-point shift in
-    # actionable share among variants ClinVar has never reviewed.
-    #
-    # So the supporting rung keeps the developer threshold and stays last-resort,
-    # exactly as the release behaves, and only the calibrated rungs at moderate
-    # and above may raise a level another tool already set.
+    # Non-default branches, kept for sensitivity runs:
+    #   varviz.am_hybrid = FALSE, varviz.am_calibrated = TRUE: the calibrated
+    #     ladder without corroboration. With varviz.am_no_override = TRUE it
+    #     speaks only when no other tool has given PP3.
+    #   varviz.am_hybrid = FALSE, varviz.am_calibrated = FALSE: the pre-1.2.1
+    #     rule, supporting at the developer threshold of 0.564, last resort only.
     .am_raised_from <- NA_integer_
-    if (!is.na(am_sc)) {
+    if (!.revel_only && !is.na(am_sc)) {
       .am_cal    <- isTRUE(getOption("varviz.am_calibrated", FALSE))
       .am_defer  <- isTRUE(getOption("varviz.am_no_override", FALSE))
       # Default since 1.2.1. Set FALSE to restore the pre-1.2.1 behaviour, in
@@ -6374,7 +7216,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     ))
 
     calibrated_seq_fired <- calibrated_sc
-    if (n_cons_hits >= 2 && calibrated_seq_fired && pp3_level(acmg_tags) < 2L &&
+    if (.revel_only) NULL else if (n_cons_hits >= 2 && calibrated_seq_fired && pp3_level(acmg_tags) < 2L &&
         !cons_used_for_pm1) {
       # ≥2 conservation + calibrated predictor → upgrade to moderate
       # Suppressed if conservation already spent on PM1_strong (double-dipping)
@@ -6400,7 +7242,7 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
           "type" %in% colnames(uniprot_data)) {
         rep_rows <- uniprot_data[uniprot_data$type == "repeat" &
                                    !is.na(uniprot_data$start) & !is.na(uniprot_data$end) &
-                                   uniprot_data$start <= pos & uniprot_data$end >= pos, , drop = FALSE]
+                                   uniprot_data$start <= cpos & uniprot_data$end >= cpos, , drop = FALSE]
         in_repeat <- nrow(rep_rows) > 0
       }
       if (in_repeat) acmg_tags <- c(acmg_tags, "BP3")
@@ -6418,7 +7260,21 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     #
     # This prevents the misleading tag list PP3+BP4 with net 0 pts.
     pp3_active <- isTRUE(any(grepl("^PP3", acmg_tags)))
-    if (!pp3_active && bp4_votes >= 2) {
+    if (.revel_only) {
+      # Graded BP4, Pejaver 2022 Table 2. REVEL: Supporting (0.183, 0.290],
+      # Moderate (0.016, 0.183], Strong <= 0.016 (Very Strong <= 0.003 is
+      # scored as Strong). CADD when REVEL missing: Supporting (17.3, 22.7],
+      # Moderate (0.15, 17.3], Strong <= 0.15 — CADD benign column read from
+      # the PMC table, alignment flagged as hard to read; recheck vs the PDF.
+      if (!pp3_active) {
+        .bp4 <- if (!is.na(revel_sc)) {
+          if (revel_sc <= 0.016) "BP4_strong" else if (revel_sc <= 0.183) "BP4_moderate" else if (revel_sc <= 0.290) "BP4" else NA
+        } else if (!is.na(cadd_sc)) {
+          if (cadd_sc <= 0.15) "BP4_strong" else if (cadd_sc <= 17.3) "BP4_moderate" else if (cadd_sc <= 22.7) "BP4" else NA
+        } else NA
+        if (!is.na(.bp4)) acmg_tags <- c(acmg_tags, .bp4)
+      }
+    } else if (!pp3_active && bp4_votes >= 2) {
       acmg_tags <- c(acmg_tags, "BP4")
     }
     # pp3_active + bp4_votes ≥ 2 → PP3 wins, BP4 silently discarded
@@ -6430,7 +7286,8 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       acmg_tags <- c(acmg_tags, "BA1")
       acmg_tags <- acmg_tags[!acmg_tags %in% c(
         "PM1", "PM1_strong", "PM2", "PM4", "PM5",
-        "PP2", "PP3", "PP3_moderate", "PP3_strong", "PS1", "PS1_moderate", "PS1_supporting"
+        "PP2", "PP3", "PP3_moderate", "PP3_strong", "PS1", "PS1_moderate", "PS1_supporting",
+        "PM5_supporting", "PP5", "PP3_moderate_plus", "PM5_strong"
       )]
     }
 
@@ -6439,8 +7296,10 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     # Also remove pathogenic moderate/supporting tags — a common variant cannot be PM/PP.
     if (bs1_fires && !ba1_fires) {
       acmg_tags <- c(acmg_tags, "BS1")
-      acmg_tags <- acmg_tags[!acmg_tags %in% c("PM1", "PM1_strong", "PP2", "PP3", "PP3_moderate", "PP3_strong", "PM5", "PS1", "PS1_moderate", "PS1_supporting")]
+      acmg_tags <- acmg_tags[!acmg_tags %in% c("PM1", "PM1_strong", "PP2", "PP3", "PP3_moderate", "PP3_strong", "PM5", "PS1", "PS1_moderate", "PS1_supporting", "PM5_supporting", "PP5", "PP3_moderate_plus", "PM5_strong")]
     }
+
+    if (bs1_sup_fires && !bs1_fires && !ba1_fires) acmg_tags <- c(acmg_tags, "BS1_supporting")
 
     # BS2: Observed in unaffected adults (gnomAD homozygotes > 0, or AF > 5% as proxy)
     # Independent of BS1/BA1 — evaluates carrier observation in healthy population.
@@ -6493,11 +7352,24 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
     # VUS-High under Pass-Blind, and a single application dropped the blind call
     # to VUS-Mid for a crossing that only happened in the other pass. Keep the
     # pre-cap PP3 tag so acmg_blind() can start from the unreverted evidence.
+    if (isTRUE(getOption("varviz.vcep_scope", FALSE))) {
+      .sc <- vcep_scope(acmg_tags, gene_name_for_api, pos, clinvar_data, pm5_pool_idx,
+                        allow_path = !ba1_fires && !bs1_fires && !ps1_fired, mut = mut,
+                        allow_pm1 = !ba1_fires && !bs1_fires)
+      if (!identical(.sc$tags, acmg_tags))
+        message("[VCEP scope] ", gene_name_for_api, " ", mut, ": ",
+                paste(acmg_tags, collapse = ","), " -> ", paste(.sc$tags, collapse = ","))
+      acmg_tags <- .sc$tags
+      if (!is.null(.sc$pm1_pathway)) { pm1_pathway_val <- .sc$pm1_pathway; pm1_deriv_val <- .sc$pm1_deriv }
+    }
+    acmg_tags <- curated_rules(acmg_tags, gene_name_for_api, pos, revel_sc)
+    acmg_tags <- vcep_cap(acmg_tags, gene_name_for_api)
     .am_pp3_precap <- {
       p <- acmg_tags[grepl("^PP3", acmg_tags)]
       if (length(p)) p[1] else ""
     }
     acmg_tags <- cap_am_pathogenic(acmg_tags, .am_raised_from)
+    acmg_tags <- vcep_cap(acmg_tags, gene_name_for_api)  # AM revert may restore a level above the VCEP max
     .am_pp3_precap <- if (!is.na(.am_raised_from) &&
                           !identical(.am_pp3_precap,
                                      { p <- acmg_tags[grepl("^PP3", acmg_tags)]
@@ -6522,6 +7394,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       clinvar_name     = clinvar_name,
       clinvar_vcv      = clinvar_vcv,
       clinvar_vcv_pos  = clinvar_vcv_pos,
+      pm5_ref_name     = pm5_refs(clinvar_data, pm5_pool_idx)$name,
+      pm5_ref_vcv      = pm5_refs(clinvar_data, pm5_pool_idx)$vcv,
+      pm1_pathway      = pm1_pathway_val,
       clinvar_trait    = clinvar_trait,
       clinvar_match_type = clinvar_match_type,
       domain           = domain,
@@ -6542,7 +7417,8 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       bs3_proxy        = bs3_proxy_fired,
       gevir_gene_pct   = gevir_pct,
       uniprot_site     = uniprot_site_desc,
-      ptm_note         = ptm_info
+      ptm_note         = ptm_info,
+      clinvar_stars    = clinvar_stars
     )
 
     data.frame(
@@ -6563,6 +7439,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       Density_Dominant = dens_dominant,
       ClinVar = clinvar_sig,
       ClinVar_Stars = clinvar_stars,
+      ClinVar_Own_Class = own_cv$tier,
+      ClinVar_Own_Stars = ifelse(is.na(own_cv$stars), "", own_cv$stars),
+      ClinVar_Own_VCV = own_cv$vcv,
       ClinVar_Name = clinvar_name,
       ClinVar_VCV = clinvar_vcv,
       ClinVar_VCV_Pos = clinvar_vcv_pos,
@@ -6624,6 +7503,17 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       ACMG_PM1_Pathway = pm1_pathway_val,
       ACMG_AM_PP3_Precap = .am_pp3_precap,
       ACMG_AM_Raised_From = if (is.na(.am_raised_from)) "" else as.character(.am_raised_from),
+      # Inputs the PP3/BP4 rules read that no other column carries exactly: the
+      # scores before display rounding, whether conservation was already spent on
+      # PM1, and the mutagenesis text that blocks the PS3 proxy. They let a stored
+      # table be re-scored under another PP3 setting without re-fetching. The app
+      # does not display them. The seven Raw_* scores repeat displayed scores at
+      # full precision and are left out of the app TSV export; the two flags are
+      # exported. They move no call.
+      ACMG_Cons_Used_PM1 = isTRUE(cons_used_for_pm1),
+      UniProt_Mutagenesis = uniprot_mutagen,
+      Raw_REVEL = revel_sc, Raw_CADD = cadd_sc, Raw_DANN = dann_sc, Raw_AM = am_sc,
+      Raw_PhyloP_100V = phylop_pp3, Raw_PhastCons = phastcons_pp3, Raw_GERP_RS = gerp_pp3,
       PM1_Derivation   = pm1_deriv_val,
       MDS_Score = if (exists("mds_val") && !is.na(mds_val)) round(mds_val, 2) else NA_real_,
       Comment = acmg_comment,
@@ -6633,6 +7523,9 @@ build_variant_table <- function(highlight_df, af_data, mean_data, afs_data, gnom
       Analysis_Cutoff_Method = cutoff_method,
       Analysis_PM2_Threshold = signif(pm2_thresh, 4),
       Analysis_BS1_Threshold = bs1_thresh,
+      Freq_Basis = freq_basis_val,
+      Freq_AF = ifelse(is.na(freq_af_val), "", signif(freq_af_val, 4)),
+      Freq_GrpmaxFAF = ifelse(is.na(freq_faf_val), "", signif(freq_faf_val, 4)),
       Analysis_AF_Cutoff = ifelse(!is.null(af_cutoff) && !is.na(af_cutoff), signif(as.numeric(af_cutoff), 4), ""),
       Analysis_AC_Cutoff = ifelse(!is.null(ac_cutoff) && !is.na(ac_cutoff), as.integer(ac_cutoff), ""),
       Analysis_Prevalence = paste0("1 in ", prevalence_1_in_n),
@@ -6898,6 +7791,7 @@ shinyServer(function(input, output, session) {
     }, error = function(e) NULL)
     mm <- check_reference_residues(raw, seq)
     if (!is.null(mm)) raw <- raw[!raw %in% mm$variant]
+    raw <- raw[is.na(non_missense_class(raw))]   # reported by the Go observer
     as.data.frame(raw, stringsAsFactors = FALSE) |>
       setNames("x")
   })
@@ -7357,6 +8251,25 @@ shinyServer(function(input, output, session) {
       )
     }
 
+    .nm_in <- non_missense_class(parsed$ok)
+    syn_in <- paste0(parsed$ok, " (", .nm_in, ")")[!is.na(.nm_in)]
+    if (length(syn_in)) {
+      n_left <- tryCatch(nrow(variants()), error = function(e) 0)
+      showNotification(
+        HTML(paste0(
+          '<div style="font-size:13px; line-height:1.6;">',
+          '<strong>&#9888; ', length(syn_in), ' non-missense variant',
+          if (length(syn_in) == 1) '' else 's', ' skipped</strong> &mdash; ',
+          '<code>', paste(htmltools::htmlEscape(syn_in), collapse = '</code>, <code>'), '</code>. ',
+          'VarViz scores missense substitutions only; synonymous and nonsense changes need ',
+          'splicing and loss-of-function evidence it does not model.',
+          if (n_left > 0) paste0(' Continuing with the other ', n_left, '.') else ' Nothing left to score.',
+          '</div>')),
+        duration = NULL, closeButton = TRUE, type = "warning"
+      )
+      if (n_left == 0) { removeNotification(nid); return() }
+    }
+
     update_note("Fetching gnomAD variants...")
     tryCatch({
       gd <- gene_gnomad_data()
@@ -7695,7 +8608,8 @@ shinyServer(function(input, output, session) {
                        "Strength scales with the number of informative meioses: Supporting → Moderate → Strong as more affected relatives are shown to carry the variant and unaffected relatives do not. ",
                        "Set via the Cosegregation dropdown on this card."),
           PP3 = paste0("Convergent in-silico evidence of a deleterious effect, scored against Pejaver 2022 gene-agnostic calibrated thresholds: ",
-                       "REVEL ≥ 0.644 / 0.773 / 0.932 → Supporting / Moderate / Strong; CADD ≥ 28.1 / 35; AlphaMissense ≥ 0.564; DANN ≥ 0.96. ",
+                       "REVEL ≥ 0.644 / 0.773 / 0.932 → Supporting / Moderate / Strong; CADD ≥ 28.1 / 35; DANN ≥ 0.96. ",
+                       "AlphaMissense ≥ 0.792 gives Supporting only when no other predictor has contributed PP3; at ≥ 0.906 / 0.990 it can raise a PP3 level another predictor assigned to Moderate / Strong (Bergquist 2025 calibration). ",
                        "Each predictor contributes calibrated (not raw-score) evidence; see the Gene-specific calibration panel for this gene's own LR+ recalibration."),
           PP4 = paste0("Patient's phenotype or family history is highly specific for a disease with a single genetic etiology (PP4). ",
                        "Applies only when the presentation is characteristic enough that this gene is the expected cause; ",
@@ -7836,7 +8750,8 @@ shinyServer(function(input, output, session) {
                      if ("ACMG_PM1_Pathway" %in% names(r)) as.character(r$ACMG_PM1_Pathway) else "",
                      if ("ACMG_AM_PP3_Precap" %in% names(r)) as.character(r$ACMG_AM_PP3_Precap) else "",
                      if ("ACMG_AM_Raised_From" %in% names(r) && nzchar(as.character(r$ACMG_AM_Raised_From)))
-                       as.integer(r$ACMG_AM_Raised_From) else NA_integer_),
+                       as.integer(r$ACMG_AM_Raised_From) else NA_integer_,
+                     isolate(as.character(input$gene_name))),
           error = function(e) NULL)
 
         # ── gnomAD AF color — uses same inheritance-aware thresholds as ACMG engine ─
@@ -7850,11 +8765,21 @@ shinyServer(function(input, output, session) {
         cutoff_live_ac <- tryCatch(as.numeric(cutoff_card[[2]]), error = function(e) NA_real_)
         card_pm2_thresh <- if (card_inh_mode == "biallelic") 0.01 else
                            if (!is.na(cutoff_live_af) && cutoff_live_af > 0) cutoff_live_af else 0.0001
+        # Prefer the thresholds and frequency the engine actually applied (frequency fix,
+        # VCEP frequency rules, ClinGen exceptions); the UI re-derivation above is the fallback.
+        .rv <- function(col) if (col %in% names(r)) as.character(r[[col]]) else ""
+        .eng_pm2 <- suppressWarnings(as.numeric(.rv("Analysis_PM2_Threshold")))
+        .eng_bs1 <- suppressWarnings(as.numeric(.rv("Analysis_BS1_Threshold")))
+        if (length(.eng_pm2) == 1 && !is.na(.eng_pm2)) card_pm2_thresh <- .eng_pm2
+        if (length(.eng_bs1) == 1 && !is.na(.eng_bs1)) card_bs1_thresh <- .eng_bs1
+        freq_basis <- .rv("Freq_Basis")
+        freq_vcep  <- startsWith(freq_basis, "VCEP")
 
-        gaf_v   <- suppressWarnings(as.numeric(r$gnomAD_AF))
-        gaf_col <- if (!is.na(gaf_v) && gaf_v > 0.05)             "#2563eb" else
-                   if (!is.na(gaf_v) && gaf_v > card_bs1_thresh)  "#f59e0b" else
-                   if (!is.na(gaf_v) && gaf_v > 0)                "#ef4444" else "#94a3b8"
+        gaf_v   <- suppressWarnings(as.numeric(if (nzchar(.rv("Freq_AF"))) .rv("Freq_AF") else r$gnomAD_AF))
+        # Colour and note follow the criteria that actually fired, not a re-applied cutoff
+        gaf_col <- if ("BA1" %in% tags_vec)                                   "#2563eb" else
+                   if (any(c("BS1", "BS1_supporting") %in% tags_vec))         "#f59e0b" else
+                   if (!is.na(gaf_v) && gaf_v > 0)                            "#ef4444" else "#94a3b8"
         gaf_disp <- if (!is.na(gaf_v) && gaf_v > 0) formatC(gaf_v, format="g", digits=3) else if (nchar(as.character(r$gnomAD_AF)) > 0) as.character(r$gnomAD_AF) else "Absent"
 
         # ── pLDDT color ───────────────────────────────────────────────────
@@ -7975,7 +8900,22 @@ shinyServer(function(input, output, session) {
             } else ""
             paste0(
               '<span style="display:inline-flex;flex-direction:column;gap:6px;">',
-              row('Pass-Full', acmg_res),
+              local({
+                est <- clinvar_established(r)
+                # The established call is checked against Pass-Blind (computed evidence
+                # plus the clinical inputs entered on this card, no ClinVar), so entering
+                # segregation / de novo / in-trans / phenotype evidence can resolve it.
+                ref <- if (!is.null(blind_res)) blind_res else acmg_res
+                dif <- !is.null(est) && tier3(est$classification) != tier3(ref$classification)
+                if (is.null(est)) row('Pass-Full', acmg_res) else
+                  row('Pass-Full', list(classification = est$classification,
+                                        rule = paste0("ClinVar ", strrep("\u2605", est$stars), " established")),
+                      paste0('<span style="font-size:12px;color:', if (dif) '#fca5a5' else '#93c5fd',
+                             ';">(Pass-Full ', acmg_res$pts, ' pts', if (nzchar(est$vcv)) paste0('; ', esc(est$vcv)) else '',
+                             if (dif) paste0('; Pass-Blind ', esc(ref$classification),
+                                             ' &mdash; differs: add case evidence (segregation, de novo, in trans, phenotype) if available')
+                             else '; Pass-Blind agrees', ')</span>'))
+              }),
               if (!is.null(blind_res)) row('Pass-Blind', blind_res, blind_note) else "",
               '</span>')
           }),
@@ -8268,7 +9208,8 @@ shinyServer(function(input, output, session) {
             sum_cell("GeVIR", gv_disp, note=gv_note)
           },
           sum_cell("gnomAD AF",  paste0('<span style="color:',gaf_col,';font-weight:600;">',gaf_disp,'</span>'),
-                                 note=if (!is.na(gaf_v) && gaf_v>0.05)"BA1 (common)" else if (!is.na(gaf_v) && gaf_v>card_bs1_thresh)"BS1" else ""),
+                                 note=if ("BA1" %in% tags_vec) "BA1 (common)" else if ("BS1" %in% tags_vec) "BS1" else
+                                      if ("BS1_supporting" %in% tags_vec) "BS1_supporting" else if ("PM2" %in% tags_vec) "PM2" else ""),
           sum_cell("gnomAD AC",  if (nchar(as.character(r$gnomAD_AC))>0) esc(as.character(r$gnomAD_AC)) else '<span style="color:#cbd5e1;">—</span>'),
           sum_cell("Nhomalt",    if (!is.na(nhom_v) && nchar(as.character(r$gnomAD_Nhomalt))>0)
                                    paste0('<span style="color:',if(nhom_v>0)"#2563eb" else "#94a3b8",';font-weight:600;">',nhom_v,'</span>') else '<span style="color:#cbd5e1;">—</span>',
@@ -8343,10 +9284,11 @@ shinyServer(function(input, output, session) {
         # Inheritance mode context label — show actual computed AF/AC cutoffs from data() reactive
         live_af     <- cutoff_live_af   # already fetched above
         live_ac     <- cutoff_live_ac
-        live_af_str <- if (!is.na(live_af) && live_af > 0)
-                         paste0("PM2 &lt; ", formatC(live_af, format="e", digits=1))
-                       else if (card_inh_mode == "biallelic") "PM2 &lt; 1%" else "PM2 &lt; 0.01%"
-        live_bs1_str <- if (card_inh_mode == "biallelic") "BS1 &gt; 5%" else "BS1 &gt; 1%"
+        .pct <- function(x) paste0(trimws(formatC(100 * x, format = "fg", digits = 2)), "%")
+        live_af_str  <- if (freq_vcep) "BA1/BS1/PM2 per expert-panel spec" else paste0("PM2 &lt; ", .pct(card_pm2_thresh))
+        live_bs1_str <- if (freq_vcep) sub(";.*", "", freq_basis) else
+                          paste0("BS1 &gt; ", .pct(card_bs1_thresh), if (grepl("grpmax FAF", freq_basis)) " (grpmax FAF)" else "")
+        if (grepl("exception", freq_basis)) live_af_str <- paste0(live_af_str, " | ", sub(".*; ", "", freq_basis))
         live_ac_str  <- if (!is.na(live_ac) && live_ac > 0)
                           paste0(" | Max AC: ", as.integer(live_ac)) else ""
 
@@ -8370,7 +9312,7 @@ shinyServer(function(input, output, session) {
         cmt <- tryCatch(
           generate_acmg_comment(
             acmg_tags_str      = paste(tags_vec, collapse = ", "),
-            gene               = as.character(r$Variant),
+            gene               = tryCatch(as.character(isolate(input$gene_name)), error = function(e) ""),
             mut                = as.character(r$Variant),
             gnomad_af          = suppressWarnings(as.numeric(r$gnomAD_AF)),
             gnomad_ac          = suppressWarnings(as.integer(r$gnomAD_AC)),
@@ -8398,13 +9340,19 @@ shinyServer(function(input, output, session) {
             ps3_proxy          = isTRUE("PS3_supporting" %in% tags_vec),
             gevir_gene_pct     = suppressWarnings(as.numeric(r$GeVIR_Gene_Pct)),
             uniprot_site       = if ("UniProt_Site" %in% colnames(vtbl)) as.character(r$UniProt_Site) else "",
-            ptm_note           = as.character(r$PTM)
+            ptm_note           = as.character(r$PTM),
+            clinvar_stars      = if ("ClinVar_Stars" %in% colnames(vtbl)) as.character(r$ClinVar_Stars) else NA,
+            pm1_pathway        = if ("ACMG_PM1_Pathway" %in% colnames(vtbl)) as.character(r$ACMG_PM1_Pathway) else ""
           ),
           error = function(e) {
             message("[Comment] Live regen error: ", e$message)
             if ("Comment" %in% colnames(vtbl)) as.character(r$Comment) else ""
           }
         )
+
+        # Established ClinVar call as a closing paragraph.
+        .en <- established_note(r, acmg_res$classification, acmg_res$pts)
+        if (length(.en)) cmt <- paste0(cmt, "<br><br>", paste(.en, collapse = " "))
 
         # VUS reclassification note (fires for any VUS tier)
         vus_note <- if (grepl("^VUS", acmg_res$classification)) {
@@ -8747,6 +9695,22 @@ shinyServer(function(input, output, session) {
         tryCatch(classify_acmg(tags)$pts, error = function(e) NA_integer_)
       })
 
+      # Established ClinVar classification (>= 2 stars) is the reported Pass-Full
+      # call; the computed evidence call is kept in Computed_Classification.
+      .est <- lapply(seq_len(nrow(vtbl)), function(i) clinvar_established(vtbl[i, , drop = FALSE]))
+      .has <- !vapply(.est, is.null, logical(1))
+      vtbl$Computed_Classification <- vtbl$Final_Classification
+      vtbl$Final_Classification[.has] <- vapply(.est[.has], function(e) e$classification, character(1))
+      vtbl$Final_Source <- ifelse(.has, vapply(.est, function(e) if (is.null(e)) "" else
+                                    paste0("ClinVar ", e$stars, "-star established (", e$vcv, ")"), character(1)),
+                                  "VarViz evidence")
+      # Established call closes the exported comment (one line per row in the TSV,
+      # so it follows as separate sentences rather than a new paragraph).
+      if ("Comment" %in% names(vtbl)) vtbl$Comment <- vapply(seq_len(nrow(vtbl)), function(i) {
+        .en <- established_note(vtbl[i, , drop = FALSE], vtbl$Computed_Classification[i], vtbl$Final_Points[i])
+        trimws(paste(c(as.character(vtbl$Comment[i]), .en), collapse = " "))
+      }, character(1))
+
       # Pass-Blind: the same call with ClinVar-derived criteria withheld. Exported
       # alongside the full call so a reader can see how much of the verdict rests
       # on a prior clinical assertion rather than on independent evidence.
@@ -8758,7 +9722,7 @@ shinyServer(function(input, output, session) {
         pc <- if ("ACMG_AM_PP3_Precap" %in% names(vtbl)) as.character(vtbl$ACMG_AM_PP3_Precap[i]) else ""
         rf <- if ("ACMG_AM_Raised_From" %in% names(vtbl) && nzchar(as.character(vtbl$ACMG_AM_Raised_From[i])))
                 as.integer(vtbl$ACMG_AM_Raised_From[i]) else NA_integer_
-        tryCatch(acmg_blind(tags, pw, pc, rf),
+        tryCatch(acmg_blind(tags, pw, pc, rf, if ("gene" %in% names(vtbl)) as.character(vtbl$gene[i]) else ""),
                  error = function(e) list(classification = NA_character_, pts = NA_integer_,
                                           tags = character(0), withheld = character(0)))
       })
@@ -8766,11 +9730,17 @@ shinyServer(function(input, output, session) {
       vtbl$Blind_Classification <- vapply(.blind, function(b) as.character(b$classification)[1], character(1))
       vtbl$Blind_Points        <- vapply(.blind, function(b) as.integer(b$pts)[1], integer(1))
       vtbl$ClinVar_Withheld    <- vapply(.blind, function(b) paste(b$withheld, collapse = ", "), character(1))
+      # Established ClinVar call vs Pass-Blind (computed + clinical inputs, no ClinVar)
+      vtbl$ClinVar_Concordance <- ifelse(.has, ifelse(tier3(vtbl$Final_Classification) == tier3(vtbl$Blind_Classification),
+                                                      "agree", "differs"), "")
 
       # Export all columns except internal ones
       exclude_cols <- c("dbNSFP_JSON", "SIFT_V", "PP2_HDIV_V", "PP2_HVAR_V", "LRT_V",
                         "FATHMM_V", "PROVEAN_V", "MutTaster_V", "REVEL_V", "MetaSVM_V",
-                        "MetaLR_V", "MetaRNN_V", "CADD_V", "DANN_V", "AM_V")
+                        "MetaLR_V", "MetaRNN_V", "CADD_V", "DANN_V", "AM_V",
+                        # unrounded copies of displayed scores; harness tables keep them
+                        "Raw_REVEL", "Raw_CADD", "Raw_DANN", "Raw_AM",
+                        "Raw_PhyloP_100V", "Raw_PhastCons", "Raw_GERP_RS")
       export_cols <- setdiff(colnames(vtbl), exclude_cols)
 
       # ── Run parameters as a commented header ──────────────────────────────

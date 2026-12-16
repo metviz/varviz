@@ -32,17 +32,21 @@ check(r$pts == 5L, "PP3_moderate_plus + PM2 + PP2 = 5 pts, so the tag scores")
 check(identical(r$classification, "VUS-High"), "5 pts lands in VUS-High")
 
 # One point below Strong, which is enough to decide a class at the boundary:
-# PM1_strong + PM2 + PP2 lands on 6, so the PP3 tier chosen sets 9 vs 10.
-check(classify_acmg(c("PM1","PM2","PP2","PP3_moderate_plus"))$pts == 7L,
-      "PM1 + PM2 + PP2 + 3-point = 7 pts")
-check(classify_acmg(c("PM1","PM2","PP2","PP3_strong"))$pts == 8L,
+# PS1 + PM2 + PP2 lands on 6, so the PP3 tier chosen sets 9 vs 10. PM1 is kept
+# out of these sets because PM1 + PP3 is capped at 4 points (checked below).
+check(classify_acmg(c("PM5","PM2","PP2","PP3_moderate_plus"))$pts == 7L,
+      "PM5 + PM2 + PP2 + 3-point = 7 pts")
+check(classify_acmg(c("PM5","PM2","PP2","PP3_strong"))$pts == 8L,
       "the same tags with PP3_strong = 8 pts, one more")
-check(identical(classify_acmg(c("PM1_strong","PM2","PP2","PP3_moderate_plus"))$classification,
+check(identical(classify_acmg(c("PS1","PM2","PP2","PP3_moderate_plus"))$classification,
                 "Likely Pathogenic"),
       "at the boundary the 3-point tier gives 9 pts = Likely Pathogenic")
-check(identical(classify_acmg(c("PM1_strong","PM2","PP2","PP3_strong"))$classification,
+check(identical(classify_acmg(c("PS1","PM2","PP2","PP3_strong"))$classification,
                 "Pathogenic"),
       "the same tags with PP3_strong give 10 pts = Pathogenic")
+# Beside PM1 the 3-point tier is absorbed by the PM1 + PP3 cap (Pejaver 2022).
+check(classify_acmg(c("PM1","PM2","PP2","PP3_moderate_plus"))$pts == 5L,
+      "PM1 + 3-point is capped at 4, so PM1 + PM2 + PP2 + 3-point = 5 pts")
 
 # The blinding helper strips ClinVar criteria only; PP3 is predictor evidence
 # and must survive under either tier.

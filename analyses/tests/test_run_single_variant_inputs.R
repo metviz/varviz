@@ -130,26 +130,29 @@ check("both paths write \"unresolved\" rather than dropping the field",
 cb <- grep("^classify_acmg <- function", src)
 ce <- cb - 1 + which(src[cb:length(src)] == "}")[1]
 eval(parse(text = paste(src[cb:ce], collapse = "\n")))
-eval(parse(text = src[grep("^PP1_PP4_CAP <- ", src)]))
+eval(parse(text = src[grep("^(PP1_PP4|PM1_PP3)_CAP <- ", src)]))
 tb <- grep("^ACMG_TAG_PTS <- c\\($", src); te <- tb - 1 + which(src[tb:length(src)] == ")")[1]
 eval(parse(text = paste(src[tb:te], collapse = "\n")))
 
+# Those tags scored 7 (Likely Pathogenic) on 1.2.3. The current engine caps
+# PM1 + PP3 at 4 points and does not count PP2 beside PM1, so the same tags
+# score 5 and PS2 lifts them to 9, not 11.
 BMPR2 <- c("PM1_strong", "PM2", "PP2", "PP3")
-check("public evidence alone reproduces the observed 7 points",
-      classify_acmg(BMPR2)$pts == 7)
-check("and lands Likely Pathogenic",
-      classify_acmg(BMPR2)$class == "Likely Pathogenic")
+check("the same public evidence now scores 5 points",
+      classify_acmg(BMPR2)$pts == 5)
+check("and lands VUS-High",
+      classify_acmg(BMPR2)$class == "VUS-High")
 # PS2 is the evidence the paper actually turns on: de novo in at least five trios.
-check("confirmed de novo (PS2) carries it to Pathogenic",
-      classify_acmg(c(BMPR2, "PS2"))$class == "Pathogenic")
-check("PS2 is worth Strong, so 7 + 4 = 11",
-      classify_acmg(c(BMPR2, "PS2"))$pts == 11)
+check("confirmed de novo (PS2) carries it to Likely Pathogenic",
+      classify_acmg(c(BMPR2, "PS2"))$class == "Likely Pathogenic")
+check("PS2 is worth Strong, so 5 + 4 = 9",
+      classify_acmg(c(BMPR2, "PS2"))$pts == 9)
 # Assumed de novo is Moderate and must NOT be enough on its own — if this ever
 # passes, the runner would let unconfirmed paternity reach a Pathogenic call.
 check("assumed de novo (PM6) stops short at Likely Pathogenic",
       classify_acmg(c(BMPR2, "PM6"))$class == "Likely Pathogenic")
-check("PM6 is worth Moderate, so 7 + 2 = 9",
-      classify_acmg(c(BMPR2, "PM6"))$pts == 9)
+check("PM6 is worth Moderate, so 5 + 2 = 7",
+      classify_acmg(c(BMPR2, "PM6"))$pts == 7)
 
 # ── acmg_blind() must be called with its full argument list ───────────────
 # Anchor: CASR p.Gly509Arg on the live app, 2026-10-11. Pass-Full is
@@ -165,7 +168,8 @@ check("PM6 is worth Moderate, so 7 + 2 = 9",
 # (ps_final_harness.R:479) all pass the full set; run_single_variant.R did not,
 # so a headless export disagreed with the app on exactly these variants.
 eval(parse(text = readLines(resolve("analyses/lib/clinvar_blind.R"), warn = FALSE)))
-for (fn in c("cap_am_pathogenic", "acmg_blind")) {
+VCEP_MAX <- data.frame(gene = character(0), criterion = character(0), stringsAsFactors = FALSE)  # no gene passed
+for (fn in c("cap_am_pathogenic", "vcep_cap", "acmg_blind")) {
   b <- grep(paste0("^", fn, " <- function"), src)
   e <- b - 1 + which(src[b:length(src)] == "}")[1]
   eval(parse(text = paste(src[b:e], collapse = "\n")))

@@ -70,9 +70,11 @@ lookup_revel <- function(revel_dt, chrom, pos, ref, alt) {
     stop(sprintf("revel_dt is for chromosome %s but lookup requested %s",
                  dt_chrom, chrom), call. = FALSE)
   }
-  hit <- revel_dt[.(as.integer(pos), as.character(ref), as.character(alt)),
-                  on = c("grch38_pos", "ref", "alt"),
-                  nomatch = NA]
+  # Build the key outside DT[...]: there `ref` and `alt` name the table's columns,
+  # not these arguments, and the join would ignore the allele.
+  key <- data.table::data.table(grch38_pos = as.integer(pos), ref = as.character(ref),
+                                alt = as.character(alt))
+  hit <- revel_dt[key, on = c("grch38_pos", "ref", "alt"), nomatch = NA]
   if (nrow(hit) == 0L || is.na(hit$REVEL[1])) return(NA_real_)
   as.numeric(hit$REVEL[1])
 }
@@ -291,7 +293,8 @@ load_dbnsfp_for_region <- function(chrom, start, end,
   chr_tx    <- function(i) pick(i, TRUE)
   num_first <- function(i) suppressWarnings(as.numeric(pick(i, FALSE)))
   chr_first <- function(i) pick(i, FALSE)
-  list(
+  # Genomic key rides as an attribute for backfill_revel(); list shape unchanged.
+  structure(list(
     dbnsfp = list(
       sift            = list(score = num_tx(38),    pred = chr_tx(40)),
       polyphen2       = list(
@@ -331,7 +334,25 @@ load_dbnsfp_for_region <- function(chrom, start, end,
       # dbscsnv (splice ada/rf) intentionally absent — not in dbNSFP 4.9a;
       # safe_extract_num returns NA_real_ for the missing path.
     )
-  )
+  ), locus = list(pos = p[2], ref = p[3], alt = p[4]))
+}
+
+# dbNSFP joins REVEL per Ensembl transcript. Where REVEL v1.3 was built on a
+# transcript id that has since been retired, dbNSFP 4.9a carries "." for the
+# whole gene (CYP1B1: 3,730 rows, none scored) although the REVEL release has
+# the score at the same position. Fill an empty REVEL from the REVEL file by
+# (pos, ref, alt). A hit that already has REVEL is returned unchanged.
+backfill_revel <- function(hit, revel_dt, chrom) {
+  if (is.null(hit) || is.null(revel_dt) || is.null(attr(hit, "locus"))) return(hit)
+  lc <- attr(hit, "locus"); cur <- hit$dbnsfp$revel$score
+  if (length(cur) == 1L && !is.na(cur)) return(hit)
+  v <- tryCatch(lookup_revel(revel_dt, chrom, lc$pos, lc$ref, lc$alt),
+                error = function(e) NA_real_)
+  if (!is.na(v)) {
+    hit$dbnsfp$revel <- list(score = v)
+    options(varviz.revel_backfilled = getOption("varviz.revel_backfilled", 0L) + 1L)
+  }
+  hit
 }
 
 lookup_dbnsfp_local <- function(env, chrom, pos, ref, alt) {

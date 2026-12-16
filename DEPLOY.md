@@ -39,6 +39,16 @@ live app, not from a process check:
 
     curl -s https://varviz.shinyapps.io/varviz/ | grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+'
 
+## The residue map must be in the bundle
+
+From 1.2.23 `server.R` reads `data/mane_canonical_map.tsv` at start-up and stops if it
+is missing, so a bundle without it crashes every worker. Copy it with the other data
+tables whenever it changes:
+
+    cp "$HOME/tools/varviz/data/mane_canonical_map.tsv" "$HOME/tools/varvizR/data/"
+
+It is 21 MB on disk and about 37 MB once loaded.
+
 ## Every file server.R sources unguarded
 
 `server.R` has five `source()` calls and none is wrapped in `tryCatch` or
@@ -75,8 +85,8 @@ reaches the bundle and should not be rewritten by a routine copy.
     DEPLOY.md
 
 `DEPLOY.md` excludes itself: it is deploy procedure, plan pricing and instance
-sizing, which belong beside the bundle and not inside it. The bundle is 17 files
-with this in place and 18 without, so the file count in the deploy log is the
+sizing, which belong beside the bundle and not inside it. The bundle is 31 files
+with this in place and 32 without, so the file count in the deploy log is the
 quickest check that the exclusion is still working.
 
 ## Keep www/ small

@@ -115,3 +115,8 @@ analyses/build_tables_s5_s6.py
 analyses/validate_table_rendering.py
 analyses/OPTION_C_HANDOFF.md
 analyses/check_citation_order.py
+
+# Third-party reference tables: fetched, not distributed (analyses/fetch_third_party_tables.py)
+data/vcep/gnomad_v4_misz.tsv
+data/vcep/grantham_1974.tsv
+data/cancerhotspots_*/tp53_hotspot_counts.tsv

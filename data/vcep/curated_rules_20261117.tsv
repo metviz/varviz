@@ -1,0 +1,449 @@
+gene	spec_id	version	criterion	rule_type	strength	value	quote
+ABCA4	GN164	1.0	BP4	revel_max	Moderate	0.184	This code is applicable for missense variants with a REVEL score of \<0.184
+ABCA4	GN164	1.0	BP4	revel_max	Supporting	0.290	This code is applicable for missense variants with a REVEL score between 0.184-0.290
+ABCA4	GN164	1.0	PP3	revel_min	Moderate	0.772	This code is applicable for missense variants with a REVEL score of >0.772
+ABCA4	GN164	1.0	PP3	revel_min	Supporting	0.644	This code is applicable for missense variants with a REVEL score between 0.644-0.772
+ABCD1	GN105	1.0	BP4	revel_max	Supporting	0.5	For missense variants, use REVEL with a score of ≤ 0.5 AND SpliceAI with a score \< 0.1
+ABCD1	GN105	1.0	PM1	pm1_residues	Moderate	507-520;617-641	PM1 applied at moderate strength for variants within the Walker A (aa 507-520; c.1519-c.1560) and B (aa 617-641; c.1849-c.1923) domains
+ABCD1	GN105	1.0	PP3	revel_min	Supporting	0.85	For missense variants, use REVEL with a score of >0.85
+ACADVL	GN021	2.2	BP4	revel_max	Supporting	0.5	Missense changes with a REVEL score \<0.5 will meet BP4.
+ACADVL	GN021	2.2	PM1	pm1_residues	Moderate	1-40;214-223;249-251;326;381-382;429;441;459;481-516;562	p.1-40,mitochondrial signal peptide, PMIDs: 18227065\*, 20060901
+ACADVL	GN021	2.2	PP3	revel_min	Supporting	0.75	Missense changes with a REVEL scores >0.75 will meet PP3
+ACTA1	GN147	2.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+ACTA1	GN147	2.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+ACTA1	GN169	1.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+ACTA1	GN169	1.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+ACTC1	GN101	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+ACTC1	GN101	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+ACVRL1	GN135	1.1	BP4	revel_max	Supporting	0.15	For missense variants: REVEL score ≤0.15 and SpliceAI score ≤0.1.
+ACVRL1	GN135	1.1	PM1	pm1_residues	Moderate	40;54;56-59;66;71-73;75;76;78-80;82-85;87;209-216;229;242;329-335;348-351	glycine-rich loop: G209-V216
+ACVRL1	GN135	1.1	PP3	revel_min	Supporting	0.644	For missense variants: REVEL score ≥0.644 or SpliceAI score ≥0.2.
+ADA	GN114	2.2	PM1	other	Strong;Moderate;Supporting	PM1 applicable at Strong/Moderate/Supporting but no residues/domains listed in JSON; only caveat not BS1/BS2/BA1	Caveat: variant must not meet BS1, BS2, or BA1 criteria.
+ADA	GN114	2.2	PP3	not_applicable_missense			**Do not apply to missense variants.**
+ADA	GN114	2.2	PP3	other	Supporting	PP3_Supporting only for synonymous/intronic variants with SpliceAI >=0.2	Only applicable to synonymous or intronic variants predicted to impact splicing by SpliceAI with a delta score greater than or equal to 0.2.
+AIPL1	GN208	1.0	BP4	revel_max	Moderate	0.183	For a missense variant use REVEL, requires a score of ≤0.183.
+AIPL1	GN208	1.0	BP4	revel_max	Supporting	0.290	For a missense variant use REVEL, requires a score between 0.183 - 0.290.
+AIPL1	GN208	1.0	PP3	other	Strong	"Strong threshold printed as "">=0.093"" (apparent typo); not auto-applied"	For a missense variant use REVEL, requires a score of ≥0.093
+AIPL1	GN208	1.0	PP3	revel_min	Moderate	0.774	For a missense variant use REVEL, requires a score of 0.774 - 0.092
+AIPL1	GN208	1.0	PP3	revel_min	Supporting	0.644	For a missense variant use REVEL, requires a score of 0.644 - 0.773.
+AKT3	GN018	1.1	BP4	not_applicable_missense			Not applicable for any variant type except for synonymous, intronic positions (except canonical splice sites) and non-coding variants in the UTRs,.
+AKT3	GN018	1.1	PM1	other	Supporting	residues listed in Table 4 of the publication (not in JSON)	Residues affecting critical functional domains provided in Table 4 for each gene.
+ANO5	GN188	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+ANO5	GN188	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+APC	GN089	2.1	BP4	not_applicable_missense			**Missense variants:** BP4 is not applicable.
+APC	GN089	2.1	PP3	not_applicable_missense			**Missense variants:** Do not use computational prediction models for conservation, evolution, etc.
+ATM	GN020	1.6	BP4	revel_max	Supporting	0.249	Missense: REVEL score **≤.249**
+ATM	GN020	1.6	PP3	revel_min	Supporting	0.7333	Missense: REVEL **\>.7333**
+BMPR2	GN125	2.0	BP4	other	Supporting	2 of 3: REVEL <=0.29, AlphaMissense <=0.169, CADD <=22.7	CADD ≤22.7, AlphaMissense ≤0.169, REVEL ≤0.29.
+BMPR2	GN125	2.0	PM1	pm1_residues	Moderate	33-131;203-504	Variant changes an amino acid in the extracellular domain (aa 33-131) or kinase domain (aa 203-504)
+BMPR2	GN125	2.0	PM1	pm1_residues	Strong	34;60;66;84;94;99;116;117;118;123;210;212;230;245;333;338;351;353;386;405;410;485-492	Extracellular domain: p.Cys34, Cys60, Cys66, Cys84, Cys94, Cys99, Cys116, Cys117, Cys118, Cys123.
+BMPR2	GN125	2.0	PP2	other	Supporting	PP2 only if PM2_Supporting and PP3 are met	PM2\_supporting and PP3 must be met.
+BMPR2	GN125	2.0	PP3	other	Supporting	2 of 3: REVEL >=0.644, AlphaMissense >=0.792, CADD >=25.3	CADD ≥25.3, AlphaMissense ≥0.792, REVEL ≥0.644.
+BRAF	GN049	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+BRAF	GN049	2.3	PM1	other	Moderate	also exon 6 and exon 11 (residue ranges not stated; pm1_residues row under-covers)	exon 6, exon 11, P-loop \[AA 459-474\]
+BRAF	GN049	2.3	PM1	pm1_residues	Moderate	459-474;594-627	exon 6, exon 11, P-loop \[AA 459-474\], CR3 activation segment \[AA 594-627\]
+BRAF	GN049	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+BRCA1	GN092	1.2	BP4	other	Supporting	missense BP4 via BayesDel no-AF <=0.15 AND SpliceAI <=0.1 inside domains; not REVEL	(BayesDel no-AF score ≤0.15 AND SpliceAI ≤0.1)
+BRCA1	GN092	1.2	PP3	other	Supporting	missense PP3 via BayesDel no-AF >=0.28 only inside domains aa 2-101, 1391-1424, 1650-1857; not REVEL	(BayesDel no-AF score ≥0.28)
+BRCA2	GN097	1.2	BP4	other	Supporting	missense BP4 via BayesDel no-AF <=0.18 AND SpliceAI <=0.1 inside domains; not REVEL	(BayesDel no-AF score ≤ 0.18 AND SpliceAI ≤0.1)
+BRCA2	GN097	1.2	PP3	other	Supporting	missense PP3 via BayesDel no-AF >=0.30 only inside domains aa 10-40, 2481-3186; not REVEL	(BayesDel no-AF score ≥0.30)
+CAPN3	GN187	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+CAPN3	GN187	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+CDH1	GN007	3.1	BP4	not_applicable_missense			Splicing predictions only.
+CDH1	GN007	3.1	PP3	other	Moderate;Supporting	PP3 defined only via splicing predictors; no missense (REVEL) rule	At least three in silico splicing predictors in agreement (SpliceAI, MaxEntScan, SSF, GeneSplicer, HSF, TraP, varSEAK).
+CDH23	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+CDH23	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+CDH23	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+CDKL5	GN034	6.0	BP4	revel_max	Supporting	0.290	For missense variants use REVEL with a score ≤ 0.290.
+CDKL5	GN034	6.0	PM1	pm1_residues	Moderate	19-43;169-171	ATP binding region: aa 19-43; TEY phosphorylation site: aa 169-171
+CDKL5	GN034	6.0	PP3	revel_min	Supporting	0.644	For missense variants use REVEL with a score ≥ 0.644.
+CEP290	GN226	1.0	BP4	other	Moderate;Supporting	missense BP4 via CADD (thresholds as printed <=0.15 / 0.151-17.3, apparent typo), not REVEL	For a missense variant use CADD, requires a score of ≤0.15.
+CEP290	GN226	1.0	PP3	other	Moderate;Supporting	missense PP3 via CADD (>=28.1 Moderate; 25.3-28.09 Supporting), not REVEL	For a missense variant use CADD, requires a score of ≥ 28.1
+COCH	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+COCH	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+COCH	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+CTLA4	GN122	2.0	BP4	other	Supporting	also requires CADD PHRED <=22.7 and SpliceAI <0.1	CADD PHRED score less than or equal to 22.7
+CTLA4	GN122	2.0	BP4	revel_max	Supporting	0.290	Met at the default (BP4) level by a missense variant with REVEL less than or equal to 0.290
+CTLA4	GN122	2.0	PM1	pm1_residues	Moderate	134-139	Met by variants in the MYPPPY domain (residues 134-139)
+CTLA4	GN122	2.0	PP3	other	Supporting	also requires CADD PHRED >=25.3	and CADD PHRED score greater than or equal to 25.3
+CTLA4	GN122	2.0	PP3	revel_min	Supporting	0.644	Met at the default (PP3) level by a missense variant with REVEL score greater than or equal to 0.644 and CADD PHRED score greater than or equal to 25.3
+CYP1B1	GN104	2.0	BP4	revel_max	Moderate	0.183	For missense variants: SpliceAI ≤ 0.1 AND REVEL score of 0.017-0.183
+CYP1B1	GN104	2.0	BP4	revel_max	Strong	0.016	For missense variants: SpliceAI ≤ 0.1 AND REVEL score of ≤ 0.016
+CYP1B1	GN104	2.0	BP4	revel_max	Supporting	0.290	For missense variants: SpliceAI ≤ 0.1 AND REVEL score of 0.184-0.290
+CYP1B1	GN104	2.0	PM1	pm1_residues	Moderate	51-61;460-493	Missense variants and in-frame indels in the hinge region (aa51-61) or the L-helix including the haem-binding domain (aa460-493).
+CYP1B1	GN104	2.0	PM1	pm1_residues	Supporting	253-282;339-365	Missense variants and in-frame indels in the G helix (aa253-282) or the I helix (339-365).
+CYP1B1	GN104	2.0	PP3	revel_min	Moderate	0.773	For missense variants: REVEL score of 0.773-0.931
+CYP1B1	GN104	2.0	PP3	revel_min	Strong	0.932	For missense variants: REVEL score of ≥ 0.932
+CYP1B1	GN104	2.0	PP3	revel_min	Supporting	0.644	For missense variants: SpliceAI ≥ 0.2 OR REVEL score of 0.644-0.772
+DCLRE1C	GN116	2.2	PP3	not_applicable_missense			**Do not apply to missense variants.**
+DDX41	GN159	1.0	BP4	other	Supporting	missense BP4 via AlphaMissense <=0.169, not REVEL	**BP4:** AlphaMissense score ≤ 0.169
+DDX41	GN159	1.0	PP3	other	Supporting	missense PP3 via AlphaMissense >=0.792, not REVEL	**PP3:** AlphaMissense score ≥ 0.792
+DICER1	GN024	1.4	BP4	revel_max	Supporting	0.500	For missense variants, REVEL score \< 0.500 and agreement in splicing predictors that no splicing effects are predicted.
+DICER1	GN024	1.4	PM1	pm1_residues	Moderate	1344;1705;1709;1713;1809;1810;1813	Putative missense variants at residues affecting metal ion-binding: codons p.S1344, p.E1705, p.D1709, p.D1713, p.G1809, p.D1810, p.E1813
+DICER1	GN024	1.4	PM1	pm1_residues	Supporting	1682-1846	Putative missense variants at residues in the RNase IIIb domain (p.Y1682 – p.S1846), besides the metal ion-binding residues (see PM1).
+DICER1	GN024	1.4	PP3	revel_min	Supporting	0.750	For missense variants, REVEL score ≥ 0.750 OR agreement in splicing predictors predict splicing effects.
+DNAH5	GN134	1.0	BP4	revel_max	Moderate	0.183	Apply BP4\_Moderate for a missense variant if the REVEL score is less than or equal to 0.183
+DNAH5	GN134	1.0	BP4	revel_max	Strong	0.016	Apply BP4\_Strong for a missense variant if the REVEL score is less than or equal to 0.016
+DNAH5	GN134	1.0	BP4	revel_max	Supporting	0.290	Apply this code at default (BP4) strength for a missense variant if the REVEL score is less than or equal to 0.290
+DNAH5	GN134	1.0	PM1	other	Moderate;Supporting	PM1+PM5+PP3 combined capped at Strong	PM1 can be combined with PM5 and/or PP3, however, their combined strength is limited to strong.
+DNAH5	GN134	1.0	PM1	pm1_residues	Moderate	1980-1981;1983-1987;2005;2028;2030-2033	in residue 1980-1981, 1983-1987, 2005, 2028, or 2030-2033, which make up the ATP-binding sites
+DNAH5	GN134	1.0	PM1	pm1_residues	Supporting	1988;1991;1992;2022;2026;2034;2035;2042;2044;2048;2068;2084;2085;2087;2094;2109;2262;2268;2293;2303;2314;2355;2590;2660;2719;2961;2968;3034;3103;3125;3576;3581;3587;3605;3623;3644;3648;3664;3705;3727;3735;3761;3765;3768;3785	This code is met at the lower level of strength (PM1\_Supporting) by a missense variant in residue 1988, 1991, 1992, 2022, 2026, 2034,
+DNAH5	GN134	1.0	PP3	revel_min	Moderate	0.870	Apply PP3\_Moderate for any missense variant if REVEL score is greater than or equal to 0.870.
+DNAH5	GN134	1.0	PP3	revel_min	Strong	0.932	Apply PP3\_Strong for any missense variant if REVEL score is greater than or equal to 0.932.
+DNAH5	GN134	1.0	PP3	revel_min	Supporting	0.690	Apply this code at the default (PP3) strength level for any missense variant if REVEL score is greater than or equal to 0.690.
+DNM2	GN148	1.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+DNM2	GN148	1.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+DYSF	GN180	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+DYSF	GN180	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+ENG	GN136	1.1	BP4	revel_max	Supporting	0.15	For missense variants: REVEL score ≤0.15 and SpliceAI score ≤0.1.
+ENG	GN136	1.1	PM1	pm1_residues	Moderate	207;278;282;350;363;382;394;412;516;549;582	BMP9 binding sites: S278, F282 (PMIDs 28564608, 25312062)
+ENG	GN136	1.1	PP3	revel_min	Supporting	0.644	For missense variants: REVEL score ≥0.644 or SpliceAI score ≥0.2.
+ETHE1	GN014	1.0	BP4	revel_max	Supporting	0.15	agree to utilize REVEL, with thresholds of >0.75 and <0.15
+ETHE1	GN014	1.0	PP3	revel_min	Supporting	0.75	agree to utilize REVEL, with thresholds of >0.75 and <0.15
+F8	GN071	2.0	BP4	revel_max	Supporting	0.3	This code can be applied for variants reaching a REVEL score of 0.3 or below AND a Splice AI score of less than or equal to 0.1.
+F8	GN071	2.0	PM1	pm1_residues	Moderate	1667;1332;2267-2282;2284-2304	FXa-binding residues: Gly2267-Gly2304 (with the exception of Ser2283)
+F8	GN071	2.0	PM1	pm1_residues	Strong	391-392;759-760;1701-1705;1708-1709;1683;1689;737;742	This code can be applied at the strong level for variants involving the following residues: R391-S392, R759-S760, E1701-Q1705, R1708-S1709, Y1683, Y1689, Y737, Y742.
+F8	GN071	2.0	PP3	revel_min	Supporting	0.6	Code can be applied for variants where the REVEL score is greater than or equal to 0.6 or a SpliceAI score of greater than or equal to 0.2.
+F9	GN080	2.1	BP4	revel_max	Supporting	0.3	This code can be applied for variants reaching a REVEL score of 0.3 or below AND a Splice AI score of less than or equal to 0.1.
+F9	GN080	2.1	PM1	other	Moderate	PM1_Moderate for any variant within exons 3, 4 or 5 (residue ranges not stated)	This code should be applied when the variant is within exons 3, 4 or 5.
+F9	GN080	2.1	PM1	pm1_residues	Strong	191-192;226-227;267;315;411	any of the 3 catalytic residues (H267, D315 or S411) and 2 activation residues (R191-A192 and R226-V227)
+F9	GN080	2.1	PP3	revel_min	Supporting	0.6	Code can be applied for variants where the REVEL score is greater than or equal to 0.6
+FBN1	GN022	1.0	BP4	revel_max	Supporting	0.326	Recommended prediction program for missense variants: REVEL. Use 0.326 as a discriminatory cut-off value.
+FBN1	GN022	1.0	PM1	other	Moderate	Cys in EGF/TB/hybrid domains, cbEGF consensus/Ca-binding residues, critical Gly, Cys-creating (no residue numbers given)	Cys in EGF-like domain, Cys in TB domain, Cys in hybrid domain, (D/N)-X-(D/N)-(E/Q)-Xm-(D/N)-Xn-(Y/F) substitution in cbEGF-like domain
+FBN1	GN022	1.0	PM1	other	Strong	Cys residues in cbEGF-like domains (no residue numbers given)	* Cys residues in cbEGF-like domains
+FBN1	GN022	1.0	PP2	other	Supporting	PP2 only if other pathogenic evidence present and no benign evidence	Add caveat: if this argument is used pro-pathogenicity, there must be other arguments supporting pathogenicity, and no arguments supporting a benign assertion.
+FBN1	GN022	1.0	PP3	revel_min	Supporting	0.75	Recommended prediction program for missense variants: REVEL. Use 0.75 as a discriminatory cut-off value.
+FOXG1	GN035	6.0	BP4	revel_max	Supporting	0.290	For missense variants use REVEL with a score ≤ 0.290.
+FOXG1	GN035	6.0	PM1	pm1_residues	Moderate	181-275	Forkhead: aa 181-275
+FOXG1	GN035	6.0	PP3	revel_min	Supporting	0.644	For missense variants use REVEL with a score ≥ 0.644.
+FOXN1	GN113	2.3	BP4	revel_max	Supporting	0.290	Supporting evidence can be applied for a REVEL score of \<0.290
+FOXN1	GN113	2.3	PM1	pm1_residues	Moderate	270-367	Applicable for variants in the DNA binding forkhead domain (amino acids 270-367)
+FOXN1	GN113	2.3	PP3	revel_min	Moderate	0.932	Moderate evidence can be applied for a REVEL score of ≥0.932, downgraded from the recommendation of Strong
+FOXN1	GN113	2.3	PP3	revel_min	Supporting	0.644	Supporting evidence can be applied for a REVEL score of ≥0.644 (to \<0.932)
+GAA	GN010	2.0	BP4	revel_max	Supporting	0.5	REVEL score <0.5 for missense variants.
+GAA	GN010	2.0	PM1	pm1_residues	Moderate	282;376;404;405;441;481;516;518;519;600;613;616;618;649;650;674	D282, W376, D404, L405, I441, W481, W516, D518, M519, R600, W613, D616, W618, F649, L650, H674.
+GAA	GN010	2.0	PP3	revel_min	Supporting	0.7	REVEL score >0.7 for missense variants.
+GALT	GN158	1.1	BP4	revel_max	Supporting	0.15	For missense variants use REVEL with a score of \<0.15
+GALT	GN158	1.1	PM1	pm1_residues	Moderate	171-188	PM1 applied at moderate strength for variants that occur in the active site from Phe171 to Gln188
+GALT	GN158	1.1	PP3	revel_min	Supporting	0.7	For missense variants use REVEL with a score ≥0.7
+GAMT	GN026	2.0	BP4	revel_max	Supporting	0.29	REVEL score \<0.29 for missense variants
+GAMT	GN026	2.0	PP3	revel_min	Moderate	0.773	Missense variant with a REVEL score 0.773-0.932
+GAMT	GN026	2.0	PP3	revel_min	Strong	0.932	Missense variant with a REVEL score equal to or >0.932
+GAMT	GN026	2.0	PP3	revel_min	Supporting	0.644	Missense variant with a REVEL score 0.644-0.773
+GATM	GN025	2.0	BP4	revel_max	Supporting	0.29	REVEL score \<0.29 for missense variants
+GATM	GN025	2.0	PP3	revel_min	Moderate	0.773	Missense variant with a REVEL score >0.773
+GATM	GN025	2.0	PP3	revel_min	Supporting	0.644	Missense variant with a REVEL score 0.644-0.773
+GCK	GN086	3.1	BP4	revel_max	Supporting	0.15	Use a REVEL score of ≤0.15 as supportive evidence of no predicted impact on the gene or gene product.
+GCK	GN086	3.1	PM1	pm1_residues	Moderate	78-85;151-153;168-169;204-206;225-231;254-258;287;290;295-296;331-333;336;410-416	Glucose-binding sites: Ser151 - Pro153; Thr168 - Lys169; Asn204 - Thr206; Ile225 - Asn231; Asn254 - Gly258; Gln287; Glu290
+GCK	GN086	3.1	PP3	revel_min	Supporting	0.70	Use REVEL score of ≥0.70 as supportive evidence of pathogenicity.
+GFAP	GN157	1.0	PM1	pm1_residues	Moderate	59-88	Variant affecting an amino acid at or in between positions 59-88.
+GJB2	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+GJB2	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+GJB2	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+GP1BA	GN079	1.1	BP4	revel_max	Supporting	0.290	apply when REVEL score is less than or
+GP1BA	GN079	1.1	PM1	pm1_residues	Moderate	20;33;225;227;264;280;526;527	PM1 can be applied when the following cysteine residues (at which there are no known benign variants) are altered: 20, 33, 225, 227, 264, 280, 526, 527.
+GP1BA	GN079	1.1	PP3	revel_min	Moderate	0.773	REVEL score of ≥0.773 based on recommendations of Pejaver et al., 2022 (PMID: 36413997).
+GP1BA	GN079	1.1	PP3	revel_min	Supporting	0.644	REVEL score of ≥0.644 (to \<0.773)
+GP1BB	GN082	1.1	BP4	revel_max	Supporting	0.290	apply when REVEL score is less than or
+GP1BB	GN082	1.1	PM1	pm1_residues	Moderate	93;95;118;141;147	PM1 can be applied when the following cysteine residues (at which there are no known benign variants) are altered: 93, 95, 118, 141, and 147.
+GP1BB	GN082	1.1	PP3	revel_min	Moderate	0.773	REVEL score of ≥0.773 based on recommendations of Pejaver et al., 2022 (PMID: 36413997).
+GP1BB	GN082	1.1	PP3	revel_min	Supporting	0.644	REVEL score of ≥0.644 (to \<0.773)
+GP9	GN083	1.1	BP4	revel_max	Supporting	0.290	apply when REVEL score is less than or
+GP9	GN083	1.1	PP3	revel_min	Moderate	0.773	REVEL score of ≥0.773 based on recommendations of Pejaver et al., 2022 (PMID: 36413997).
+GP9	GN083	1.1	PP3	revel_min	Supporting	0.644	REVEL score of ≥0.644 (to \<0.773)
+GUCY2D	GN167	1.0	BP4	revel_max	Moderate	0.183	For a missense variant use REVEL, requires a score of ≤0.183.
+GUCY2D	GN167	1.0	BP4	revel_max	Supporting	0.290	For a missense variant use REVEL, requires a score between 0.183 - 0.290.
+GUCY2D	GN167	1.0	PM1	other	Supporting	also CRX binding site 17:8002593-8002598 (hg38, non-coding)	Met by variants in the 6 bp CRX binding site located at position 17:8002593-8002598 (hg38)
+GUCY2D	GN167	1.0	PM1	pm1_residues	Moderate	883;885;890;905;925;927;929;932;976;995;997;998;999;1000;1003;1004;1008;1010	Phe883, Asp885, Thr890, Leu905, Glu925, Ile927, Asp929, Met932, Arg976, Arg995, Cys997, Leu998, Phe999, Gly1000, Val1003, Asn1004, Arg1008, and Glu1010
+GUCY2D	GN167	1.0	PM1	pm1_residues	Supporting	873-951	Met by variants not explicitly listed above, encoding missense substitutions between positions p.873-951.
+GUCY2D	GN167	1.0	PP3	revel_min	Moderate	0.774	For a missense variant use REVEL, requires a score of ≥ 0.774.
+GUCY2D	GN167	1.0	PP3	revel_min	Supporting	0.644	For a missense variant use REVEL, requires a score of 0.644 - 0.773.
+HBA2	GN173	1.0	BP4	revel_max	Supporting	0.7	For missense: REVEL score \< 0.7 AND SpliceAI DS ≤ 0.3
+HBA2	GN173	1.0	PM1	other	Moderate	AHSP-binding residues a32R, a104H, a118F, a120P in globin legacy numbering (likely HGVS 33;105;119;121, unverified); plus polyA signal	AHSP binding (α32R, α104H, α118F, α120P)
+HBA2	GN173	1.0	PP3	revel_min	Supporting	0.8	For missense: REVEL score > 0.8 OR SpliceAI > 0.3.
+HBB	GN170	1.0	BP4	revel_max	Supporting	0.7	For missense: REVEL score \< 0.7 AND SpliceAI DS ≤ 0.3
+HBB	GN170	1.0	PM1	not_applicable_missense			TATAA box (-30 to -26 from transcription initiation, i.e. c.-80 to c.-76)
+HBB	GN170	1.0	PP3	revel_min	Supporting	0.8	For missense: REVEL score > 0.8 OR SpliceAI > 0.3.
+HNF1A	GN017	3.1	BP4	revel_max	Supporting	0.15	Use a REVEL score of ≤0.15 as supportive evidence of no predicted impact on the gene or gene product.
+HNF1A	GN017	3.1	PM1	other	Supporting	also promoter TF-binding sites c.-187..-195, c.-209..-227, c.-238..-259, c.-276..-288 (non-coding)	It can also be used for variants within certain transcription factor binding sites of the promoter:
+HNF1A	GN017	3.1	PM1	pm1_residues	Moderate	130-132;143-149;155-158;203-206;263-265;270-273	This criterion can be used for variants in residues that directly bind DNA: Gln130, Arg131, Glu132, His143, Leu144, Ser145, Gln146, His147, Leu148, Asn149, Lys155, Thr156, Gln157, Lys158, Arg203
+HNF1A	GN017	3.1	PM1	pm1_residues	Supporting	1-32;107-174;201-280	Dimerization: codons 1-32, NM\_000545.8
+HNF1A	GN017	3.1	PP3	revel_min	Supporting	0.70	Use REVEL score of ≥0.70 as supportive evidence of pathogenicity.
+HNF4A	GN085	4.0	BP4	revel_max	Supporting	0.15	Use a REVEL score of ≤0.15 as supportive evidence of no predicted impact on the gene or gene product.
+HNF4A	GN085	4.0	PM1	other	Moderate;Supporting	also promoter TF-binding sites (non-coding, NM_175914.4)	c.-170 to c.-173 and c.-178 to c.-181 (NM\_175914.4)
+HNF4A	GN085	4.0	PM1	pm1_residues	Moderate	38;41;43;49;50;51;55;56;57;58;59;63;64;67;70;72;74;75;80;87;88;89;90;91;93;94;109;111;112;113	Directly bind DNA: Asp43, His49, Tyr 50, Gly51, Asp56, Gly57, Lys59, Arg63, Arg64, Arg67, His70, Tyr72, Arg87, Asn88, Arg91, Arg94, Gln109, Arg112
+HNF4A	GN085	4.0	PM1	pm1_residues	Supporting	37-113;180-220;300-350	codons 37-113 (NM\_175914.4:c.175C-339C p.Leu37-Asp113)
+HNF4A	GN085	4.0	PP3	revel_min	Supporting	0.70	Use REVEL score of ≥0.70 as supportive evidence of pathogenicity.
+HRAS	GN046	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+HRAS	GN046	2.3	PM1	pm1_residues	Moderate	10-17;25-40;57-64;145-156	P-loop \[AA 10-17\], SW1 \[AA 25-40\], SW2 \[AA 57-64\], SAK \[AA 145-156\]
+HRAS	GN046	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+IDUA	GN091	1.2	BP4	revel_max	Supporting	0.290	Missense changes with a REVEL score \< 0.290
+IDUA	GN091	1.2	PM1	pm1_residues	Moderate	89;91;181;182;262;264;299;301;305;306;349;363;372	Active site pocket and substrate binding: Arg89, His91, Asn181, His262, Lys264, Asp301, Gly305, Trp306, Asp349, Arg363, Asn372.
+IDUA	GN091	1.2	PP3	revel_min	Moderate	0.773	Any missense changes with a REVEL score >0.773 will meet PP3\_Moderate
+IDUA	GN091	1.2	PP3	revel_min	Supporting	0.644	Any missense changes with a REVEL score between 0.644 - 0.773 will meet PP3
+IL2RG	GN129	2.2	PM1	other	Strong	"""IL2RG-specific hot spots and functional domains"" not enumerated in JSON"	Defined to include IL2RG-specific hot spots and functional domains.
+IL2RG	GN129	2.2	PP3	not_applicable_missense			**Do not apply to missense variants.**
+IL7R	GN119	2.2	PM1	other	Strong;Moderate;Supporting	PM1 applicable but no residues/domains listed in JSON; caveat not BS1/BS2/BA1	Caveat: variant must not meet BS1, BS2, BA1 criteria
+IL7R	GN119	2.2	PP3	not_applicable_missense			**Do not apply to missense variants.**
+ITGA2B	GN011	2.1	BP4	revel_max	Supporting	0.25	REVEL score of < 0.25
+ITGA2B	GN011	2.1	PM1	not_applicable_missense			Rule does not apply due to genes being highly polymorphic.
+ITGA2B	GN011	2.1	PP3	revel_min	Supporting	0.7	REVEL score of ≥ 0.7
+ITGB3	GN011	2.1	BP4	revel_max	Supporting	0.25	REVEL score of < 0.25
+ITGB3	GN011	2.1	PM1	not_applicable_missense			Rule does not apply due to genes being highly polymorphic.
+ITGB3	GN011	2.1	PP3	revel_min	Supporting	0.7	REVEL score of ≥ 0.7
+JAK3	GN121	2.3	PM1	other	Moderate	only the specific changes R651W and C759R, not any change at those residues	Defined to include missense alterations of two JH2 domain residues: R651W and C759R
+JAK3	GN121	2.3	PM1	pm1_residues	Moderate	651;759	Defined to include missense alterations of two JH2 domain residues: R651W and C759R (PMID: 11668610).
+JAK3	GN121	2.3	PP3	not_applicable_missense			**Do not apply to missense variants.**
+KCNQ1	GN112	1.0	BP4	revel_max	Supporting	0.25	Apply this code for a missense variant if the REVEL score is \<0.25 AND no splicing defect is predicted according to SpliceAI.
+KCNQ1	GN112	1.0	PM1	other	Moderate	variant must also meet PM2_Supporting	The variant must be rare (meeting PM2\_Supporting) in order to be considered for PM1.
+KCNQ1	GN112	1.0	PM1	pm1_residues	Moderate	300-320	Met by a rare variant within the pore helix (amino acids 300 to 320).
+KCNQ1	GN112	1.0	PP2	not_applicable_missense			Not applicable due to presence of benign variation throughout the _KCNQ1_ gene (since the missense constraint Z-score in gnomAD is 1.83, lower than 3).
+KCNQ1	GN112	1.0	PP3	revel_min	Supporting	0.75	Apply this code if REVEL score is greater than or equal to 0.75.
+KCNQ4	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+KCNQ4	GN005	2.0	PM1	pm1_residues	Moderate	271-292	KCNQ4 (NM_004700.4) gene - missense variants located within amino acids 271-292 can be awarded PM1.
+KCNQ4	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+KRAS	GN044	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+KRAS	GN044	2.3	PM1	pm1_residues	Moderate	10-17;25-40;57-64;145-156	P-loop \[AA 10-17\], SW1 \[AA 25-40\], SW2 \[AA 57-64\], SAK \[AA 145-156\]
+KRAS	GN044	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+LDLR	GN013	1.2	BP4	revel_max	Supporting	0.5	REVEL score ≤0.5 (missense variants)
+LDLR	GN013	1.2	PM1	other	Moderate	missense in exon 4 or one of 60 conserved Cys (Supp. Table 4, not in JSON); must meet PM2	Missense variant located in exon 4, or a missense change in one of 60 highly conserved cysteine residues (listed in Supp. Table 4). Caveat: variant must also meet PM2.
+LDLR	GN013	1.2	PP3	revel_min	Supporting	0.75	REVEL score ≥0.75 (missense variants)
+LZTR1	GN094	1.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+LZTR1	GN094	1.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+MAP2K1	GN045	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+MAP2K1	GN045	2.3	PM1	pm1_residues	Moderate	43-61;124-134	available in the supplementary table (AA 43-61, AA 124-134)
+MAP2K1	GN045	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+MAP2K2	GN048	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+MAP2K2	GN048	2.3	PM1	pm1_residues	Moderate	47-65;128-138	available in the supplementary table (AA 47-65, AA 128-138)
+MAP2K2	GN048	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+MECP2	GN036	6.0	BP4	revel_max	Supporting	0.290	For missense variants use REVEL with a score ≤ 0.290.
+MECP2	GN036	6.0	PM1	pm1_residues	Moderate	90-162;302-306	Methyl-DNA binding (MBD): aa 90-162
+MECP2	GN036	6.0	PP3	revel_min	Supporting	0.644	For missense variants use REVEL with a score ≥ 0.644.
+MLH1	GN115	2.0	BP4	other	Supporting	missense via HCI prior probability <0.11, not REVEL	Missense variant with HCI-prior probability of pathogenicity \<0.11
+MLH1	GN115	2.0	PP3	other	Moderate;Supporting	missense via HCI prior probability (>0.81 Moderate; >0.68 Supporting), not REVEL	Missense variant with HCI prior probability for pathogenicity >0.81
+MRAS	GN087	1.4	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+MRAS	GN087	1.4	PM1	pm1_residues	Moderate	20-27;35-50;67-74	P-loop \[AA 20-27\], SW1 \[AA 35-50\], SW2 \[AA 67-74\], no SAK
+MRAS	GN087	1.4	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+MSH2	GN137	2.0	BP4	other	Supporting	missense via HCI prior probability <0.11, not REVEL	Missense variant with HCI-prior probability of pathogenicity \<0.11
+MSH2	GN137	2.0	PP3	other	Moderate;Supporting	missense via HCI prior probability (>0.81 Moderate; >0.68 Supporting), not REVEL	Missense variant with HCI prior probability for pathogenicity >0.81
+MSH6	GN138	2.0	BP4	other	Supporting	missense via HCI prior probability <0.11, not REVEL	Missense variant with HCI-prior probability of pathogenicity \<0.11
+MSH6	GN138	2.0	PP3	other	Moderate;Supporting	missense via HCI prior probability (>0.81 Moderate; >0.68 Supporting), not REVEL	Missense variant with HCI prior probability for pathogenicity >0.81
+MTM1	GN149	1.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+MTM1	GN149	1.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+MTOR	GN018	1.1	BP4	not_applicable_missense			Not applicable for any variant type except for synonymous, intronic positions (except canonical splice sites) and non-coding variants in the UTRs,.
+MTOR	GN018	1.1	PM1	other	Supporting	residues listed in Table 4 of the publication (not in JSON)	Residues affecting critical functional domains provided in Table 4 for each gene.
+MYBPC3	GN095	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+MYBPC3	GN095	1.0	PM1	other	Moderate	transcript NM_000256.3/ENST00000545968; HCM-derived; not with PM5	Transcripts ENST00000545968 and NM\_000256.3
+MYBPC3	GN095	1.0	PM1	pm1_residues	Moderate	485-502;1248-1266	Codons 485-502 and 1248-1266
+MYBPC3	GN095	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+MYH7	GN002	2.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+MYH7	GN002	2.0	PM1	other	Moderate	transcript NM_000257.4/ENST00000355349; HCM-derived; not with PM5; not if non-HCM phenotype	Transcripts ENST00000355349 & NM\_000257.4
+MYH7	GN002	2.0	PM1	pm1_residues	Moderate	167-931	Codons 167-931\*
+MYH7	GN002	2.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+MYL2	GN102	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+MYL2	GN102	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+MYL3	GN103	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+MYL3	GN103	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+MYO15A	GN023	1.0	BP4	revel_max	Supporting	0.15	Use REVEL, award BP4 if score is 0.15 or lower.
+MYO15A	GN023	1.0	PM1	not_applicable_missense			Mutational hot spot or well-studied functional domain without benign variation (None defined for OTOF and MYO15A).
+MYO15A	GN023	1.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7
+MYO6	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+MYO6	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+MYO6	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+MYO7A	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+MYO7A	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+MYO7A	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+MYOC	GN019	2.1	BP4	revel_max	Moderate	0.183	REVEL score of 0.017-0.183
+MYOC	GN019	2.1	BP4	revel_max	Strong	0.016	REVEL score of ≤ 0.016
+MYOC	GN019	2.1	BP4	revel_max	Supporting	0.290	For missense variants: REVEL score of 0.184-0.290
+MYOC	GN019	2.1	PP3	revel_min	Moderate	0.773	REVEL score of 0.773-0.931
+MYOC	GN019	2.1	PP3	revel_min	Strong	0.932	REVEL score of ≥ 0.932
+MYOC	GN019	2.1	PP3	revel_min	Supporting	0.644	REVEL score of 0.644-0.772
+NEB	GN146	1.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+NEB	GN146	1.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+NRAS	GN039	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+NRAS	GN039	2.3	PM1	pm1_residues	Moderate	10-17;25-40;57-64;145-156	P-loop \[AA 10-17\], SW1 \[AA 25-40\], SW2 \[AA 57-64\], SAK \[AA 145-156\]
+NRAS	GN039	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+OTC	GN156	1.0	BP4	revel_max	Moderate	0.183	Missense variants - REVEL score >0.016 and ≤0.183
+OTC	GN156	1.0	BP4	revel_max	Strong	0.016	Missense variants - REVEL score ≤0.016
+OTC	GN156	1.0	BP4	revel_max	Supporting	0.290	Missense variants - REVEL score >0.183 and ≤0.290
+OTC	GN156	1.0	PM1	pm1_residues	Moderate	90-93;117;141;163;168;171;198;199;263;267;268;269;277;302-305;330	Carbamoylphosphate binding site – amino acids: Ser-90, Thr-91, Arg-92, Thr-93, His-117, Arg-141, His-168, Gln-171, Leu-304, and Arg-330
+OTC	GN156	1.0	PP3	revel_min	Moderate	0.773	Missense variants - REVEL score ≥0.773 and \<0.932
+OTC	GN156	1.0	PP3	revel_min	Strong	0.932	Missense variants - REVEL score ≥0.932
+OTC	GN156	1.0	PP3	revel_min	Supporting	0.644	Missense variants - REVEL score ≥0.644 and \<0.773
+OTOF	GN023	1.0	BP4	revel_max	Supporting	0.15	Use REVEL, award BP4 if score is 0.15 or lower.
+OTOF	GN023	1.0	PM1	not_applicable_missense			Mutational hot spot or well-studied functional domain without benign variation (None defined for OTOF and MYO15A).
+OTOF	GN023	1.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7
+PAH	GN006	2.1	BP4	other	Strong;Moderate	Pejaver 2022 calibration referenced but REVEL threshold not stated for this rung	Applicable as described in Pejaver et al.
+PAH	GN006	2.1	BP4	revel_max	Supporting	0.290	REVEL score of 0.183 - 0.290 for missense variants
+PAH	GN006	2.1	PM1	other	Moderate	do not apply PM1 if PP3_Strong applies	Do not apply if PP3\_Strong applies
+PAH	GN006	2.1	PM1	pm1_residues	Moderate	46-48;63-69;138;158;245;246-266;268;278;279;280-283;285;289;290;300;315;322-326;330;331;345;346;349;377;377-379	Active site residues in PAH include: Tyr138, Arg158, Val245, Tyr268, Thr278, Pro279, Gly289, Ala300, Asp315, Phe331, Ala345, Gly346, Ser349, Tyr377
+PAH	GN006	2.1	PP3	revel_min	Moderate	0.773	REVEL score 0.773 - 0.932 for missense variants
+PAH	GN006	2.1	PP3	revel_min	Strong	0.932	REVEL score ≥0.932 for missense variants
+PAH	GN006	2.1	PP3	revel_min	Supporting	0.644	REVEL score of 0.644 - 0.733 for missense variants
+PALB2	GN077	1.3	BP4	not_applicable_missense			Do not apply for missense variants.
+PALB2	GN077	1.3	PP3	not_applicable_missense			Missense: Do not use.
+PAX6	GN162	1.0	BP4	revel_max	Supporting	0.29	Can be applied to missense variants with a REVEL score ≤0.29 AND SpliceAI ≤0.1
+PAX6	GN162	1.0	PM1	other	Moderate	residues derived arithmetically from c. ranges (codon=ceil(c/3)); transcript not stated; not if BS1	This code can be applied to a missense variant that occurs in the homeodomain (c.676 to c.841) or paired domain (c.10 to c.427)
+PAX6	GN162	1.0	PM1	pm1_residues	Moderate	4-143;226-281	This code can be applied to a missense variant that occurs in the homeodomain (c.676 to c.841) or paired domain (c.10 to c.427)
+PAX6	GN162	1.0	PP3	revel_min	Moderate	0.9	REVEL score of ≥0.9
+PAX6	GN162	1.0	PP3	revel_min	Supporting	0.70	REVEL score of 0.70 to 0.899 OR spliceAI ≥0.2
+PDHA1	GN014	1.0	BP4	revel_max	Supporting	0.15	agree to utilize REVEL, with thresholds of >0.75 and <0.15
+PDHA1	GN014	1.0	PM1	pm1_residues	Moderate	88;118;119;140;160;162;164;165;166;167;169;172;173;176;177;179;180;183;195-203;205;209;210;213;225;227-231;245;287-293;295-305;314-316	thiamine pyrophosphate (TPP) binding site (aa positions 118Y, 119R, 165G, 167V, 195G, 196D, 197G, 198A, 225N, 227Y, 292H).
+PDHA1	GN014	1.0	PP3	revel_min	Supporting	0.75	agree to utilize REVEL, with thresholds of >0.75 and <0.15
+PIK3CA	GN018	1.1	BP4	not_applicable_missense			Not applicable for any variant type except for synonymous, intronic positions (except canonical splice sites) and non-coding variants in the UTRs,.
+PIK3CA	GN018	1.1	PM1	other	Supporting	residues listed in Table 4 of the publication (not in JSON)	Residues affecting critical functional domains provided in Table 4 for each gene.
+PIK3CD	GN141	1.0	BP4	other	Supporting	also requires CADD PHRED <=22.7	and CADD PHRED score less than or equal to 22.7.
+PIK3CD	GN141	1.0	BP4	revel_max	Supporting	0.290	Met at the default (BP4) level by a missense variant with REVEL score less than or equal to 0.290 and CADD PHRED score less than or equal to 22.7.
+PIK3CD	GN141	1.0	PP3	other	Supporting	also requires CADD PHRED >=25.3; no higher strengths	and CADD PHRED score greater than or equal to 25.3.
+PIK3CD	GN141	1.0	PP3	revel_min	Supporting	0.644	Met at the default (PP3) level by a missense variant with REVEL score greater than or equal to 0.644 and CADD PHRED score greater than or equal to 25.3.
+PIK3R1	GN160	1.0	BP4	other	Supporting	also requires CADD <=21.5 and SpliceAI <0.1	and CADD less than or equal to 21.5
+PIK3R1	GN160	1.0	BP4	revel_max	Supporting	0.290	BP4 is met by a missense variant with both REVEL less than or equal to 0.290 and CADD less than or equal to 21.5
+PIK3R1	GN160	1.0	PP3	other	Supporting	also requires CADD >=26.0	and CADD greater than or equal to 26.0.
+PIK3R1	GN160	1.0	PP3	revel_min	Supporting	0.644	PP3 is met by a missense variant with both REVEL greater than or equal to 0.644 and CADD greater than or equal to 26.0.
+PIK3R2	GN018	1.1	BP4	not_applicable_missense			Not applicable for any variant type except for synonymous, intronic positions (except canonical splice sites) and non-coding variants in the UTRs,.
+PIK3R2	GN018	1.1	PM1	other	Supporting	residues listed in Table 4 of the publication (not in JSON)	Residues affecting critical functional domains provided in Table 4 for each gene.
+PIK3R2	GN018	1.1	PP2	not_applicable_missense			Award PP2 if the z-score > 3.09. (applicable to MTOR, PIK3CA and AKT3 but not PIK3R2).
+PMS2	GN139	2.0	BP4	other	Supporting	missense via MAPP/PP2 Prior P <0.11, not REVEL	Missense variant with “MAPP/PP2 Prior P” score \<0.11
+PMS2	GN139	2.0	PP3	other	Moderate;Supporting	missense via MAPP/PP2 Prior P (>0.81 Moderate; >0.68 Supporting), not REVEL	Missense variant with “MAPP/PP2 Prior P” score >0.81
+POLG	GN014	1.0	BP4	revel_max	Supporting	0.15	Agree to utilize REVEL, with thresholds of >0.75 and <0.15 for PP3 and BP4, respectively.
+POLG	GN014	1.0	PP3	other	Supporting	REVEL and POLG pathogenicity server must agree (server if live)	both tools (REVEL and server) will have to be in agreement to score
+POLG	GN014	1.0	PP3	revel_min	Supporting	0.75	Agree to utilize REVEL, with thresholds of >0.75 and <0.15 for PP3 and BP4, respectively
+PPP1CB	GN128	1.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+PPP1CB	GN128	1.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+PTEN	GN003	3.2	BP4	revel_max	Supporting	0.5	Missense variants: REVEL scores \< 0.5
+PTEN	GN003	3.2	PM1	pm1_residues	Moderate	90-94;123-130;166-168	Defined to include residues in catalytic motifs: 90-94, 123-130, 166-168 (NP_ 000305.3)
+PTEN	GN003	3.2	PP3	revel_min	Supporting	0.7	Missense variants: REVEL score > 0.7
+PTPN11	GN043	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+PTPN11	GN043	2.3	PM1	pm1_residues	Moderate	4;7-9;58-63;69-77;247;251;255;256;258;261;265;278-281;284	Directly interacting residues between N-SH2 and PTPN domains \[AA 4, AA 7-9, AA 58-63, AA 69-77, AA 247, AA 251, AA 255, AA 256, AA 258, AA 261, AA 265, AA 278-281, AA 284\]
+PTPN11	GN043	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+RAF1	GN040	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+RAF1	GN040	2.3	PM1	other	Moderate	also exon 14 and exon 17 (residue ranges not stated; pm1_residues row under-covers)	CR2 domain \[AA 251-266/exon7\], exon 14, exon 17
+RAF1	GN040	2.3	PM1	pm1_residues	Moderate	251-266	CR2 domain \[AA 251-266/exon7\], exon 14, exon 17
+RAF1	GN040	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+RAG1	GN123	2.2	PM1	pm1_residues	Moderate	394-517	missense variant located in the **NBD domain** (amino acids 394-460) and **DDBD domain** (amino acids 461-517).
+RAG1	GN123	2.2	PM1	pm1_residues	Supporting	387-1011	missense variant located elsewhere in the **core domain** (amino acids 387-1011)
+RAG1	GN123	2.2	PP3	not_applicable_missense			**Do not apply to missense variants.**
+RAG2	GN124	2.2	PM1	pm1_residues	Moderate	414-487	missense variant located in the **PHD domain** (amino acids 414-487);
+RAG2	GN124	2.2	PM1	pm1_residues	Supporting	1-383	missense variant located in the **core domain** (amino acids 1-383);
+RAG2	GN124	2.2	PP3	not_applicable_missense			**Do not apply to missense variants.**
+RIT1	GN047	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+RIT1	GN047	2.3	PM1	pm1_residues	Moderate	28-35;43-58;75-82	P-loop \[AA 28-35\], SW1 \[AA 43-58\], SW2 \[AA 75-82\], no SAK
+RIT1	GN047	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+RMRP	GN088	1.3	PM1	other	Strong	non-coding RNA gene: insertions/duplications between TATA box and TSS	Defined to include insertions/duplications between the TATA box (spanning n.-32 to n.-24) and the transcription start site (n.4).
+RMRP	GN088	1.3	PP3	other	Supporting	non-coding RNA gene: RNAsnp p<0.1	If the value is less than 0.1, apply PP3 as a supporting level of evidence.
+RPE65	GN120	1.0	BP4	revel_max	Moderate	0.183	For a missense variant use REVEL, requires a score of ≤0.183.
+RPE65	GN120	1.0	BP4	revel_max	Supporting	0.290	For a missense variant use REVEL, requires a score between 0.183 - 0.290.
+RPE65	GN120	1.0	PM1	pm1_residues	Moderate	107-125;180;182;241;313;417;527	Met by variants encoding missense substitutions at His180, His182, His241, His313, Glu417, or His527
+RPE65	GN120	1.0	PP3	revel_min	Moderate	0.774	For a missense variant use REVEL, requires a score of ≥ 0.774.
+RPE65	GN120	1.0	PP3	revel_min	Supporting	0.644	For a missense variant use REVEL, requires a score of 0.644 - 0.773.
+RPGR	GN106	1.0	BP4	other	Stand Alone	REVEL <=0.003 -> BP4 Stand Alone (listed under Strong slot)	Missense variants: REVEL ≤ 0.003
+RPGR	GN106	1.0	BP4	revel_max	Moderate	0.183	Missense variants: REVEL between 0.017 and 0.183
+RPGR	GN106	1.0	BP4	revel_max	Strong	0.016	Missense variants: REVEL between 0.004 and 0.016
+RPGR	GN106	1.0	BP4	revel_max	Supporting	0.290	Missense variants: REVEL between 0.184 and 0.290
+RPGR	GN106	1.0	PP3	revel_min	Moderate	0.773	Applies to missense variants with a REVEL score between 0.773 and 0.931
+RPGR	GN106	1.0	PP3	revel_min	Strong	0.932	Applies to missense variants with a REVEL score above 0.932
+RPGR	GN106	1.0	PP3	revel_min	Supporting	0.644	Applies to missense variants with a REVEL score between 0.644 and 0.772
+RRAS2	GN127	1.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+RRAS2	GN127	1.3	PM1	pm1_residues	Moderate	21-28;36-51;68-75	P-loop \[AA 21-28\], SW1 \[AA 36-51\], SW2 \[AA 68-75\], no SAK
+RRAS2	GN127	1.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+RS1	GN126	1.0	BP4	other	Stand Alone	REVEL <=0.003 -> BP4 Stand Alone (listed under Strong slot)	Missense variants: REVEL ≤ 0.003 with SpliceAI ≤ 0.1
+RS1	GN126	1.0	BP4	revel_max	Moderate	0.183	Missense variants: REVEL between 0.017 and 0.183 with SpliceAI ≤ 0.1
+RS1	GN126	1.0	BP4	revel_max	Strong	0.016	Missense variants: REVEL between 0.004 and 0.016 with SpliceAI ≤ 0.1
+RS1	GN126	1.0	BP4	revel_max	Supporting	0.290	Missense variants: REVEL between 0.184 and 0.290 with SpliceAI ≤ 0.1
+RS1	GN126	1.0	PM1	pm1_residues	Moderate	72;122;163;200;215	Applies to amino acids p.Glu72, p.Trp122, p.Trp163, p.Arg200, p.Glu215
+RS1	GN126	1.0	PM1	pm1_residues	Strong	40;59;63;110;142;219;223	Applies to variants in amino acids p.Cys40, p.Cys59, p.Cys63, p.Cys110, p.Cys142, p.Cys219, and p.Cys223
+RS1	GN126	1.0	PP3	revel_min	Moderate	0.773	Applies to missense variants with a REVEL score between 0.773 and 0.931
+RS1	GN126	1.0	PP3	revel_min	Strong	0.931	Applies to missense variants with a REVEL score above 0.931
+RS1	GN126	1.0	PP3	revel_min	Supporting	0.644	Applies to missense variants with a REVEL score between 0.644 and 0.772
+RUNX1	GN008	3.1	BP4	revel_max	Supporting	0.50	**BP4:** REVEL score \< 0.50 AND SpliceAI ≤ 0.20
+RUNX1	GN008	3.1	PM1	pm1_residues	Strong	107;110;134;162;166;167;169;170;194;196;198;201;204	Variant affecting one of the following 13 AA residues within the RHD: R107, K110, A134, R162, R166, S167, R169, G170, K194, T196, D198, R201, R204.
+RUNX1	GN008	3.1	PM1	pm1_residues	Supporting	89-204	Variant affecting one of the other AA residues 89-204 within the RHD.
+RUNX1	GN008	3.1	PP3	revel_min	Supporting	0.88	**PP3:** REVEL score ≥ 0.88 or SpliceAI ≥ 0.38
+RYR1	GN012	2.0	BP4	revel_max	Supporting	0.5	REVEL score of <0.5
+RYR1	GN012	2.0	PM1	other	Supporting	1-552/2101-2458 downgraded to Supporting if PS1/PM5 applicable	if PS1/PM5 applicable then PM1 should be used at supporting
+RYR1	GN012	2.0	PM1	pm1_residues	Moderate	1-552;2101-2458	Residues 1-552 (N-terminal region) and 2,101-2,458 (central region)
+RYR1	GN012	2.0	PM1	pm1_residues	Supporting	4631-4991	Residues 4,631-4,991 (C-terminal region).
+RYR1	GN012	2.0	PP3	revel_min	Moderate	0.85	Use REVEL score of >0.85
+RYR1	GN150	2.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+RYR1	GN150	2.0	PM1	pm1_residues	Moderate	4800-4950	The pore/transmembrane region of RYR1 is critical for protein function and missense variants that fall within this region (amino acids 4800-4950)
+RYR1	GN150	2.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+RYR1	GN179	2.0	BP4	revel_max	Supporting	0.15	BP4 is met if the REVEL score ≤ 0.15
+RYR1	GN179	2.0	PM1	pm1_residues	Moderate	4800-4950	The pore/transmembrane region of RYR1 is critical for protein function and missense variants that fall within this region (amino acids 4800-4950)
+RYR1	GN179	2.0	PP3	revel_min	Supporting	0.7	PP3 is met if the REVEL score ≥ 0.7
+SCN1A	GN067	2.0	BP4	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec	using REVEL as the computational tool.
+SCN1A	GN067	2.0	PM1	other	Moderate	Pathogenic Enriched Region residues in attached PM1 Table (not in JSON)	"See specific amino acid residues noted in the attached “PM1 Table""."
+SCN1A	GN067	2.0	PP3	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec; capped Moderate; PP3+PM1 <= Strong	Strength should be capped at Moderate, and
+SCN1B	GN076	2.0	BP4	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec	using REVEL as the computational tool.
+SCN1B	GN076	2.0	PP3	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec; capped Moderate; PP3+PM1 <= Strong	Strength should be capped at Moderate, and
+SCN2A	GN068	2.0	BP4	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec	using REVEL as the computational tool.
+SCN2A	GN068	2.0	PM1	other	Moderate	Pathogenic Enriched Region residues in attached PM1 Table (not in JSON)	"See specific amino acid residues noted in the attached “PM1 Table""."
+SCN2A	GN068	2.0	PP3	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec; capped Moderate; PP3+PM1 <= Strong	Strength should be capped at Moderate, and
+SCN3A	GN069	2.1	BP4	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec	using REVEL as the computational tool.
+SCN3A	GN069	2.1	PM1	other	Moderate	Pathogenic Enriched Region residues in attached PM1 Table (not in JSON)	"See specific amino acid residues noted in the attached “PM1 Table""."
+SCN3A	GN069	2.1	PP3	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec; capped Moderate; PP3+PM1 <= Strong	Strength should be capped at Moderate, and
+SCN8A	GN070	2.0	BP4	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec	Follow ClinGen’s recommendations ([PMID: 36413997](https://pubmed.ncbi.nlm.nih.gov/36413997/)), using REVEL as the computational tool.
+SCN8A	GN070	2.0	PM1	other	Moderate	Pathogenic Enriched Region residues in attached PM1 Table (not in JSON)	"Variant is located within a Pathogenic Enriched Region. See specific amino acid residues noted in the attached “PM1 Table""."
+SCN8A	GN070	2.0	PP3	other	Moderate;Supporting	REVEL per Pejaver 2022 (PMID 36413997), thresholds not stated in spec; capped Moderate; PP3+PM1 <= Strong	Strength should be capped at Moderate, and
+SERPINC1	GN084	1.1	BP4	revel_max	Supporting	0.30	Use this code for missense variants with a REVEL score of \< or equal to 0.30
+SERPINC1	GN084	1.1	PM1	pm1_residues	Moderate	39;40;53;56;73;79;127;160;224;279;414;416;462	Cys40, Cys53, Cys127, Cys160, Cys279, Cys462
+SERPINC1	GN084	1.1	PP3	revel_min	Supporting	0.6	Appropriate to use for missense variants that have a REVEL score of greater or equal to 0.6.
+SGCA	GN189	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+SGCA	GN189	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+SGCB	GN184	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+SGCB	GN184	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+SGCD	GN186	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+SGCD	GN186	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+SGCG	GN185	2.0	BP4	revel_max	Supporting	0.1	For missense variants, use REVEL with a score ≤0.1 AND SpliceAI with a score ≤0.05.
+SGCG	GN185	2.0	PP3	revel_min	Supporting	0.7	For missense variants, use REVEL with a score ≥0.7.
+SHOC2	GN038	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+SHOC2	GN038	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+SLC19A3	GN014	1.0	BP4	revel_max	Supporting	0.15	agree to utilize REVEL, with thresholds of >0.75 and <0.15
+SLC19A3	GN014	1.0	PP3	revel_min	Supporting	0.75	agree to utilize REVEL, with thresholds of >0.75 and <0.15
+SLC26A4	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+SLC26A4	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+SLC26A4	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+SLC6A8	GN027	2.1	BP4	revel_max	Supporting	0.20	REVEL score ≤ 0.20
+SLC6A8	GN027	2.1	PP3	revel_min	Supporting	0.75	Applicable for missense variants with REVEL >0.75
+SLC9A6	GN033	6.0	BP4	revel_max	Supporting	0.290	For missense variants use REVEL with a score ≤ 0.290.
+SLC9A6	GN033	6.0	PP3	revel_min	Supporting	0.664	For missense variants use REVEL with a score ≥ 0.664.
+SOS1	GN041	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+SOS1	GN041	2.3	PM1	pm1_residues	Moderate	420-500	PH domain \[AA 420-500\]
+SOS1	GN041	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+SOS2	GN042	2.3	BP4	revel_max	Supporting	0.3	For missense variants: REVEL ≤0.3.
+SOS2	GN042	2.3	PM1	pm1_residues	Moderate	418-498	PH domain \[AA 418-498\]
+SOS2	GN042	2.3	PP3	revel_min	Supporting	0.7	For missense variants: REVEL ≥ 0.7.
+TCF4	GN032	6.0	BP4	revel_max	Supporting	0.290	For missense variants use REVEL with a score ≤ 0.290.
+TCF4	GN032	6.0	PM1	pm1_residues	Moderate	564-617	Basic Helix-Loop-Helix domain (bHLH): aa 564-617
+TCF4	GN032	6.0	PP3	revel_min	Supporting	0.644	For missense variants use REVEL with a score ≥ 0.644.
+TECTA	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+TECTA	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+TECTA	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+TNNI3	GN098	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+TNNI3	GN098	1.0	PM1	other	Moderate	transcript NM_000363.5/ENST00000344887; HCM-derived; not with PM5	Transcripts ENST00000344887 and NM\_000363.5
+TNNI3	GN098	1.0	PM1	pm1_residues	Moderate	141-209	Codons 141-209
+TNNI3	GN098	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+TNNT2	GN099	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+TNNT2	GN099	1.0	PM1	other	Supporting	same region = codons 79-179 on ENST00000367318 (different numbering)	Transcripts ENST00000367318 with codons 79-179
+TNNT2	GN099	1.0	PM1	pm1_residues	Supporting	89-189	ENST00000656932.1 and NM\_001276345.2 with codons 89-189
+TNNT2	GN099	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+TP53	GN009	2.4	BP4	other	Moderate;Supporting	missense BP4 uses BayesDel (<= -0.008 Moderate; <0.16 Supporting) + SpliceAI, not REVEL	BayesDel ≤ -0.008 irrespective of aGVGD score
+TP53	GN009	2.4	PM1	other	Moderate;Supporting	also cancerhotspots.org: >=10 somatic occurrences same aa change -> Moderate; 2-9 -> Supporting	This code weight can also be used for germline missense variants seen in cancerhotspots.org with ≥ 10 somatic occurrences for the same amino acid change.
+TP53	GN009	2.4	PM1	pm1_residues	Moderate	175;245;248;249;273;282	Missense variants within the following codons using transcript NM\_00546.4: 175, 245, 248, 249, 273, 282.
+TP53	GN009	2.4	PP3	other	Moderate;Supporting	missense PP3 uses aGVGD + BayesDel (>=0.16), not REVEL	aGVGD Class C65 and BayesDel score ≥ 0.16
+TPM1	GN100	1.0	BP4	revel_max	Supporting	0.40	is recommended at thresholds of **≤0.40 for BP4**.
+TPM1	GN100	1.0	PP2	other	Supporting	PP2 only for TPM1 in HCM (not other phenotypes)	Data from HCM case cohorts was used to derive these cluster regions.
+TPM1	GN100	1.0	PP3	revel_min	Supporting	0.70	is recommended at thresholds of **≥0.70 for PP3**.
+UBE3A	GN037	7.0	BP4	revel_max	Supporting	0.290	For missense variants use REVEL with a score ≤ 0.290.
+UBE3A	GN037	7.0	PM1	pm1_residues	Moderate	820	3’ cysteine binding site: aa 820
+UBE3A	GN037	7.0	PP3	revel_min	Supporting	0.644	For missense variants use REVEL with a score ≥ 0.644.
+USH2A	GN005	2.0	BP4	revel_max	Supporting	0.15	Computational evidence suggests no impact; REVEL score ≤0.15 or no impact to splicing in MaxEntScan.
+USH2A	GN005	2.0	PM1	other	Moderate	PM1 region defined only for KCNQ4 in this multi-gene spec; none defined for this gene	Mutational hot spot or well-studied functional domain without benign variation (KCNQ4 pore-forming region).
+USH2A	GN005	2.0	PP3	revel_min	Supporting	0.7	For missense variants, award PP3 if REVEL score is ≥0.7.
+VHL	GN078	1.1	BP4	not_applicable_missense			missense predictors should not be used to assign the BP4 evidence code.
+VHL	GN078	1.1	PM1	other	Moderate;Supporting	germline/somatic hotspot table (not in JSON); cancerhotspots.org >=10 same AA -> Moderate, <10 -> Supporting	See the table of Germline and Somatic Hotspots.
+VHL	GN078	1.1	PP3	revel_min	Supporting	0.664	For missense variants, use REVEL score >=0.664.
+VWF	GN081	1.0	BP4	revel_max	Supporting	0.290	Use for missense variants that have a REVEL score of less than or equal to 0.290 AND SpliceAI cutoff of
+VWF	GN081	1.0	PP3	revel_min	Supporting	0.644	Appropriate to use for missense variants that have a REVEL score of greater or equal to 0.644
+VWF	GN090	1.0	BP4	revel_max	Supporting	0.290	Use for missense variants that have a REVEL score of less than or equal to 0.290 AND SpliceAI cutoff of
+VWF	GN090	1.0	PP3	revel_min	Supporting	0.644	Appropriate to use for missense variants that have a REVEL score of greater or equal to 0.644

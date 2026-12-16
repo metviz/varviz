@@ -97,6 +97,28 @@ options(varviz.am_cap_pathogenic = .env_flag("VARVIZ_AM_CAP_PATH", "TRUE"))
 # reported as a calibrated interval by Pejaver 2022 and Bergquist 2025 and
 # expected to enter a future edition of the guidelines.
 options(varviz.pp3_3pt = .env_flag("VARVIZ_PP3_3PT", "FALSE"))
+# server.R (1.2.8+) switches four rules ON when unset, so they must be set here
+# explicitly or a run silently inherits the app defaults. The own-record rules
+# read ClinVar's verdict on the variant itself: with them on, Pass-Full on a
+# ClinVar-derived universe is circular. They stay OFF here so Pass-Full is the
+# computed call. The frequency rules are engine logic and follow the app (ON).
+options(varviz.ps1_own_record      = .env_flag("VARVIZ_PS1_OWN_RECORD",      "FALSE"))
+options(varviz.clinvar_established = .env_flag("VARVIZ_CLINVAR_ESTABLISHED", "FALSE"))
+options(varviz.freq_fix            = .env_flag("VARVIZ_FREQ_FIX",            "TRUE"))
+options(varviz.freq_exceptions     = .env_flag("VARVIZ_FREQ_EXCEPTIONS",     "TRUE"))
+# VCEP PM1/PM5 scope (TP53, GCK in scope_rules_20261128.tsv). Engine logic, ON in the
+# app since 1.2.15, so it follows the app here.
+options(varviz.vcep_scope          = .env_flag("VARVIZ_VCEP_SCOPE",          "TRUE"))
+# PM5 Grantham gate on every gene. Engine logic, ON in the app since 1.2.15.
+options(varviz.pm5_grantham        = .env_flag("VARVIZ_PM5_GRANTHAM",        "FALSE"))
+options(varviz.pm5_min_star        = as.integer(Sys.getenv("VARVIZ_PM5_MIN_STAR", "2")))
+options(varviz.pm1_hotspot_alone   = match.arg(Sys.getenv("VARVIZ_PM1_HOTSPOT_ALONE", "supp_nopfam"), c("supp_nopfam", "count", "ps")))
+options(varviz.pm1_nbhd_window     = as.integer(Sys.getenv("VARVIZ_PM1_NBHD_WINDOW", "15")))
+cat(sprintf("[harness] pm1_hotspot_alone = %s ; pm1_nbhd_window = %d\n", getOption("varviz.pm1_hotspot_alone"), getOption("varviz.pm1_nbhd_window")))
+cat(sprintf("[harness] vcep_scope = %s ; pm5_grantham = %s ; pm5_min_star = %d\n", getOption("varviz.vcep_scope"), getOption("varviz.pm5_grantham"), getOption("varviz.pm5_min_star")))
+cat(sprintf("[harness] ps1_own_record = %s ; clinvar_established = %s ; freq_fix = %s ; freq_exceptions = %s\n",
+            getOption("varviz.ps1_own_record"), getOption("varviz.clinvar_established"),
+            getOption("varviz.freq_fix"), getOption("varviz.freq_exceptions")))
 
 .mds_on     <- .env_flag("VARVIZ_MDS_PM1",    "TRUE")   # MDS scored for every variant
 .mds_tiered <- .env_flag("VARVIZ_MDS_TIERED", "FALSE")  # exploratory +3/+4 tiers; off for submission
@@ -108,6 +130,10 @@ cat(sprintf("[harness] Sourced server.R in %.1f sec\n",
             as.numeric(Sys.time() - t0, units = "secs")))
 
 source("analyses/lib/clinvar_blind.R")
+# Sourcing the lib again resets PM1_TAGS_ALL to its three-tag default. server.R
+# adds PM1_supporting (the VCEP cap can emit it); without it a ClinVar-hotspot
+# PM1 capped to Supporting would survive into Pass-Blind.
+PM1_TAGS_ALL <- union(PM1_TAGS_ALL, "PM1_supporting")
 source("analyses/lib/local_predictors.R")
 source("analyses/lib/harness_guard.R")
 
@@ -122,7 +148,7 @@ SUMMARY_OUT    <- file.path(.out_dir, "summary.tsv")
 # run cannot afterwards be asked why a variant scored the way it did. Off unless
 # VARVIZ_MASTER_DIR is set, so documented invocations are byte-unchanged.
 MASTER_DIR     <- Sys.getenv("VARVIZ_MASTER_DIR", "")
-# summary.tsv is the FINAL shipping build the manuscript numbers were read
+# summary.tsv is the FINAL shipping build the reported numbers were read
 # from. Overwriting it requires the explicit opt-in VARVIZ_FORCE=1.
 .force <- identical(Sys.getenv("VARVIZ_FORCE", ""), "1")
 dir.create(CHECKPOINT_DIR, recursive = TRUE, showWarnings = FALSE)
@@ -324,7 +350,7 @@ classify_gene <- function(gene_name) {
                             aa_ref = ref_aa_chr),
         error = function(e) NULL
       )
-      if (!is.null(hit)) return(hit)
+      if (!is.null(hit)) return(backfill_revel(hit, revel_dt_local, chrom_for_gene))
     }
 
     # FALLBACK PATH: legacy REVEL+AM+UCSC synthesis (kept for graceful
@@ -401,6 +427,9 @@ classify_gene <- function(gene_name) {
     gene     = rows$gene,
     stringsAsFactors = FALSE
   )
+  # Coding change, when the universe carries it: frequency-exception rows that give
+  # only a coding change are matched on it.
+  if ("hgvs_c" %in% names(rows)) hl$hgvs_c <- rows$hgvs_c
   hl <- hl[!is.na(hl$prot_pos), , drop = FALSE]
   if (nrow(hl) == 0) return(NULL)
 
@@ -419,14 +448,24 @@ classify_gene <- function(gene_name) {
   }
   .p <- list(
     inh_param         = as.character(.col("inh_param", "monoallelic")),
-    af_cutoff         = as.numeric(.col("af_cutoff", 0.0001)),
+    af_cutoff         = as.numeric(.col("af_cutoff", NA)),
     prevalence_1_in_n = as.numeric(.col("prevalence_1_in_n", 2000)),
     allelic_het       = as.numeric(.col("allelic_het", 0.2)),
     genetic_het       = as.numeric(.col("genetic_het", 1.0)),
     penetrance        = as.numeric(.col("penetrance", 0.5))
   )
-  cat(sprintf("  [%s] params: inh=%s af_cutoff=%.3g prev=1/%s hetA=%s hetG=%s pen=%s\n",
-              gene_name, .p$inh_param, .p$af_cutoff, .p$prevalence_1_in_n,
+  # No af_cutoff column: derive the maximum credible allele frequency from the
+  # gene's own parameters, as the app does, instead of a fixed 1e-4. The app
+  # defaults (monoallelic, 1 in 2000, 0.2, 1, 0.5) still give 1e-4 and AC 34.
+  if (is.na(.p$af_cutoff)) {
+    .prev <- 1 / .p$prevalence_1_in_n
+    .p$af_cutoff <- if (.p$inh_param == "biallelic")
+      sqrt(.prev) * .p$allelic_het * sqrt(.p$genetic_het) / sqrt(.p$penetrance)
+    else 0.5 * .prev * .p$allelic_het * .p$genetic_het / .p$penetrance
+  }
+  .p$ac_cutoff <- qpois(0.95, 251496 * .p$af_cutoff)
+  cat(sprintf("  [%s] params: inh=%s af_cutoff=%.3g ac_cutoff=%g prev=1/%s hetA=%s hetG=%s pen=%s\n",
+              gene_name, .p$inh_param, .p$af_cutoff, .p$ac_cutoff, .p$prevalence_1_in_n,
               .p$allelic_het, .p$genetic_het, .p$penetrance))
 
   cat(sprintf("  [%s] uid=%s, %d variants, calling build_variant_table()...\n",
@@ -436,7 +475,7 @@ classify_gene <- function(gene_name) {
     build_variant_table(
       hl, af_d, mean_d, afs_d, gnomad_d, clinvar_d,
       pfam_d, uniprot_d, ccrs_d,
-      af_cutoff = .p$af_cutoff, ac_cutoff = 34,
+      af_cutoff = .p$af_cutoff, ac_cutoff = .p$ac_cutoff,
       clinvar_missense = NULL, consurf_data = NULL,
       denovo_status     = "not_denovo",
       inh_param         = .p$inh_param,
@@ -480,11 +519,13 @@ classify_gene <- function(gene_name) {
     tags_full  <- parse_tags(tags_full_str_vec[i])
     pre  <- precap_vec[i]
     rf   <- if (nzchar(raised_vec[i])) as.integer(raised_vec[i]) else NA_integer_
-    base_tags <- if (nzchar(pre)) unique(c(tags_full[!grepl("^PP3", tags_full)], pre)) else tags_full
-    tags_blind <- strip_clinvar_tags(base_tags, pm1_pathway = pm1_path_vec[i])
-    tags_blind <- cap_am_pathogenic(tags_blind, rf)
+    # Pass-Blind comes from the app's own acmg_blind(), not a copy of its steps.
+    # A hand-rolled copy here missed the VCEP maximum-strength cap when server.R
+    # gained it in 1.2.8; calling the function means the two cannot drift again.
     res_full   <- tryCatch(classify_acmg(tags_full),  error = function(e) list(classification = NA_character_, pts = NA_real_, rule = NA_character_))
-    res_blind  <- tryCatch(classify_acmg(tags_blind), error = function(e) list(classification = NA_character_, pts = NA_real_, rule = NA_character_))
+    res_blind  <- tryCatch(acmg_blind(tags_full, pm1_path_vec[i], pre, rf, gene_name),
+                           error = function(e) list(classification = NA_character_, pts = NA_real_, rule = NA_character_, tags = NA_character_))
+    tags_blind <- res_blind$tags
     tibble(
       gene                          = gene_name,
       p_notation                    = as.character(vtbl$Variant[i]),
@@ -557,7 +598,20 @@ write_run_manifest <- function(gene_name, dir_out, universe = UNIVERSE_IN) {
     "varviz.pp3_ps3_proxy"     = isTRUE(getOption("varviz.pp3_ps3_proxy", FALSE)),
     "varviz.mds_pm1"           = isTRUE(getOption("varviz.mds_pm1", TRUE)),
     "varviz.mds_tiered"        = isTRUE(getOption("varviz.mds_tiered", FALSE)),
-    "varviz.pm2_points"        = getOption("varviz.pm2_points", 1L)
+    "mane_map"                 = Sys.getenv("VARVIZ_MANE_MAP_TSV", "data/mane_canonical_map.tsv"),
+    "varviz.pm2_points"        = getOption("varviz.pm2_points", 1L),
+    "varviz.ps1_own_record"      = getOption("varviz.ps1_own_record"),
+    "varviz.clinvar_established" = getOption("varviz.clinvar_established"),
+    "varviz.vcep_scope"          = getOption("varviz.vcep_scope"),
+    "varviz.pm5_grantham"        = getOption("varviz.pm5_grantham"),
+    "varviz.pm5_min_star"        = getOption("varviz.pm5_min_star"),
+    "varviz.pm1_hotspot_alone"   = getOption("varviz.pm1_hotspot_alone"),
+    "varviz.freq_fix"            = getOption("varviz.freq_fix"),
+    "varviz.freq_exceptions"     = getOption("varviz.freq_exceptions"),
+    "varviz.pm1_nbhd_self"       = getOption("varviz.pm1_nbhd_self", FALSE),
+    "varviz.pm1_nbhd_benign"     = getOption("varviz.pm1_nbhd_benign", TRUE),
+    "varviz.pm1_nbhd_missense"   = getOption("varviz.pm1_nbhd_missense", TRUE),
+    "varviz.pm1_nbhd_window"     = getOption("varviz.pm1_nbhd_window", 15L)
   )
   rec <- list(
     gene            = gene_name,

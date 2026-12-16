@@ -1,0 +1,7 @@
+gene	spec_id	criterion	rule	value	source_text
+TP53	GN009	PM1	residues	175;245;248;249;273;282	PM1 Moderate: missense within codons 175, 245, 248, 249, 273, 282 (NM_000546.4). cancerhotspots.org pathway not implemented.
+TP53	GN009	PM5	min_stars	3	PM5 counts only different missense at the residue classified P by the TP53 VCEP (ClinVar 3-star = expert panel). 1 P -> Moderate, >=2 P -> Strong. LP references (Supporting, need PS2/PS4/PP1 clinical data) not counted.
+TP53	GN009	PM1	hotspot_counts	../cancerhotspots_20261128/tp53_hotspot_counts.tsv	cancerhotspots.org same amino-acid change: >= 10 somatic occurrences -> PM1 Moderate, 2-9 -> PM1_Supporting. Path relative to this TSV.
+TP53	GN009	PM5	grantham	grantham_1974.tsv	PM5 reference must not be chemically more different from wild type than the variant evaluated: Grantham(variant) >= Grantham(reference). TP53 VCEP specification v2.4. Matrix: Grantham 1974 (AAindex GRAR740104), path relative to this TSV.
+GCK	GN086	PM5	min_stars	3	PM5 references are amino acid changes at the residue classified by the ClinGen Monogenic Diabetes VCEP (ClinVar 3-star = expert panel). GCK specification v3.1.
+GCK	GN086	PM5	grantham_downgrade	grantham_1974.tsv	Strong: two amino acid changes classified pathogenic at the residue. Moderate: Grantham(variant) >= Grantham(pathogenic reference). Supporting: reference likely pathogenic, or pathogenic with greater Grantham distance. GCK specification v3.1. Path relative to this TSV.

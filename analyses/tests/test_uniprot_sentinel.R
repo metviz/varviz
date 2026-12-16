@@ -10,15 +10,15 @@
 #
 # This asserts the recording actually happens, for BOTH fetches, by pointing them
 # at a dead host to force the connection-level failure ("Failed to perform HTTP
-# request") that these runs actually hit -- the class that req_retry() ignores
-# unless retry_on_failure = TRUE.
+# request") that these runs actually hit, which the fetch helper must retry
+# and then report.
 #
 # Run from project root: Rscript analyses/tests/test_uniprot_sentinel.R
 # Slow by design (~5 min): the retry backoff it exercises is real.
 
 # Both UniProt fetches must record into varviz.uniprot_failed on failure, so the
 # harness can refuse a checkpoint. Force failure by pointing them at a dead host.
-suppressMessages(library(httr2)); suppressMessages(library(jsonlite))
+suppressMessages(library(jsonlite))
 suppressMessages(source("server.R"))
 
 stopifnot(is.null(getOption("varviz.uniprot_failed")))
@@ -29,8 +29,10 @@ trace_fail <- function(fn) {
                                 "https://127.0.0.1:9/", paste(deparse(body(fn)), collapse="\n")))
   fn
 }
-fetch_pfam_bad     <- trace_fail(extract_pfam)
-fetch_geneinfo_bad <- trace_fail(extract_gene_info_uniprot)
+# The URL lives in uniprot_get_text(), which both fetches call.
+uniprot_get_text   <- trace_fail(uniprot_get_text)
+fetch_pfam_bad     <- extract_pfam
+fetch_geneinfo_bad <- extract_gene_info_uniprot
 
 options(varviz.uniprot_failed = NULL)
 invisible(suppressMessages(fetch_pfam_bad("TEST_PFAM")))

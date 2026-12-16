@@ -139,7 +139,7 @@ VarViz is designed as a web application and runs without installation at the lin
 # Prerequisites: R >= 4.2, the following packages
 install.packages(c(
   "shiny", "shinyjs", "shinycssloaders", "DT", "plotly", "ggplot2", "cowplot",
-  "httr", "httr2", "jsonlite", "data.table", "dplyr", "stringr",
+  "httr", "jsonlite", "data.table", "dplyr", "stringr",
   "markdown", "tm", "wordcloud"
 ))
 
