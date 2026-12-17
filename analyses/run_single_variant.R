@@ -146,7 +146,7 @@ if (is.null(pfam_d)) stop("UniProt fetch failed for ", uid, " — cannot score w
 
 # Same gate the app applies: a variant whose stated reference residue is not
 # what the canonical sequence carries is scored at the wrong position.
-mm <- check_reference_residues(p$variants, pfam_d$sequence$value)
+mm <- check_reference_residues(p$variants, pfam_d$sequence$value, p$gene)
 if (!is.null(mm)) {
   for (i in seq_len(nrow(mm)))
     cat(sprintf("SKIPPED %s — position %d carries %s, not %s\n",
